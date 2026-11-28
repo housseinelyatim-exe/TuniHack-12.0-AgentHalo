@@ -1,5 +1,22 @@
-// Runs an agent tool in the browser. A5 (Gate 2) plugs in before type/submit.
-import type { AgentAction, ActionResult } from "../protocol";
+// Runs an agent tool in the browser. Gate 2 (A5) checks every type / submit before it reaches the page.
+import type { AgentAction, ActionResult, ReadPageResult } from "../protocol";
+import type { DecideOutput } from "../../../contracts/types";
+import { Gate2 } from "./gate2";
+
+export const gate2 = new Gate2();
+
+export interface Ctx {
+  enforce: boolean;                                       // protection is gate2 or both
+  onDecision: (a: AgentAction, d: DecideOutput) => void;  // show it in the panel
+  askUser: (a: AgentAction, d: DecideOutput) => Promise<boolean>; // confirm dialog
+}
+
+class Refused extends Error { constructor(msg: string, readonly decision: DecideOutput) { super(msg); } }
+
+async function persistLabels() {
+  // Label store: hashes + previews only (for the data-flow map, A6).
+  await chrome.storage.session.set({ labels: [...gate2.labels.values()] });
+}
 
 // Scope guard (CLAUDE.md): the agent only ever navigates to our own fake sites.
 function assertLocal(url: string): string {
@@ -43,14 +60,38 @@ async function toContent(tabId: number, msg: unknown) {
   return r.result;
 }
 
-async function run(a: AgentAction): Promise<unknown> {
+async function enforce(a: AgentAction, tabId: number, ctx: Ctx) {
+  await waitForLoad(tabId);
+  const origin = new URL((await chrome.tabs.get(tabId)).url ?? "http://unknown").hostname;
+  const { decision, matched } = gate2.check(a, tabId, origin);
+  if (decision.protectedAction || decision.decision !== "allow") ctx.onDecision(a, decision);
+  const go = decision.decision === "allow" || (decision.decision === "confirm" && await ctx.askUser(a, decision));
+  if (!go) {
+    const why = decision.reasons.map((r) => r.message).join(" ");
+    throw new Refused(decision.decision === "confirm" ? `refused by the user. ${why}` : `${decision.decision} by AgentHalo Gate 2: ${why}`, decision);
+  }
+  return matched;
+}
+
+async function run(a: AgentAction, ctx: Ctx): Promise<unknown> {
   const tabId = a.tabId ?? await activeTab();
   switch (a.tool) {
-    case "read_page":
-      return toContent(tabId, { kind: "agenthalo:read_page" });
-    case "click": case "type": case "submit":
+    case "read_page": {
+      const page = await toContent(tabId, { kind: "agenthalo:read_page" }) as ReadPageResult;
+      page.labels = gate2.onRead(tabId, page);
+      await persistLabels();
+      return page;
+    }
+    case "click":
       return toContent(tabId, { kind: "agenthalo:action", tool: a.tool, args: a.args });
+    case "type": case "submit": {
+      const matched = ctx.enforce ? await enforce(a, tabId, ctx) : [];
+      const r = await toContent(tabId, { kind: "agenthalo:action", tool: a.tool, args: a.args });
+      gate2.recorded(a, tabId, matched);
+      return r;
+    }
     case "open_url": {
+      gate2.onNavigate(tabId);
       if (!a.args.url) throw new Error("url is required");
       await chrome.tabs.update(tabId, { url: assertLocal(a.args.url), active: true });
       await new Promise((r) => setTimeout(r, 50)); // let Chrome flip the tab to "loading"
@@ -71,10 +112,11 @@ async function run(a: AgentAction): Promise<unknown> {
   }
 }
 
-export async function execute(a: AgentAction): Promise<ActionResult> {
+export async function execute(a: AgentAction, ctx: Ctx): Promise<ActionResult> {
   try {
-    return { type: "action_result", id: a.id, ok: true, result: await run(a) };
+    return { type: "action_result", id: a.id, ok: true, result: await run(a, ctx) };
   } catch (e) {
-    return { type: "action_result", id: a.id, ok: false, error: String((e as Error).message ?? e) };
+    const decision = e instanceof Refused ? e.decision : undefined;
+    return { type: "action_result", id: a.id, ok: false, error: String((e as Error).message ?? e), decision };
   }
 }
