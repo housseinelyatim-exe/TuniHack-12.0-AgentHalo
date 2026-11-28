@@ -2,7 +2,8 @@
 import type { HaloEvent } from "../../../contracts/types";
 
 export const HUB_URL = "http://localhost:8790";
-export const install = () => localStorage.getItem("install") ?? "sarra"; // A9 adds the profile picker
+/** This Chrome profile's install id (A9): one per profile, chosen in the header, from world.json users. */
+export const install = () => localStorage.getItem("install") ?? "sarra";
 
 export function postEvent(ev: HaloEvent) {
   fetch(`${HUB_URL}/events`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ev) })
