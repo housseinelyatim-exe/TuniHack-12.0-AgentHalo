@@ -1,19 +1,19 @@
-"""AgentHalo Network (owner: B). Shared memory: signed vaccines (herd immunity).
+"""AgentHalo Vaccine Hub (owner: B) on :8790: signed vaccines (herd immunity) + events.
 
 Skeleton: in-memory store. TODO (B): signature check, expiry, revoke, SQLite
-(docs/contracts.md §5, spec §4.4 anti-poisoning rules).
++ /events POST and SSE (contracts K5, spec §4.4 anti-poisoning rules).
 """
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
 
-app = FastAPI(title="AgentHalo Network")
+app = FastAPI(title="AgentHalo Hub")
 VACCINES: dict[str, dict] = {}
 
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "network", "vaccines": len(VACCINES)}
+    return {"ok": True, "service": "hub", "vaccines": len(VACCINES)}
 
 
 @app.post("/vaccines")

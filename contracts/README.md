@@ -1,6 +1,7 @@
-# AgentHalo: interfaces (source of truth)
+# AgentHalo: contracts (source of truth)
 > Agreed by the team at the kick-off. **Change only through a PR the whole team sees.** Field names and enum values are exact.
-> Components: Checkpoint 1 = `core/` (:8765) · Checkpoint 2 = `extension/` + `extension/rules/` · Shared memory = `network/` (:8790) · Lab = `lab/` (sites :8080, harness).
+> Components (see `docs/ARCHITECTURE.md` §2, contracts K1–K8): brain = agent + Gate 1 (:8765, WebSocket `/agent`, `/tasks`) · extension = Gate 2 enforcer · `rules/` = `extractLabels` + `decide` · hub = vaccines + events (:8790) · sites = fake sites + `/__oracle` (:8080).
+> To add at kick-off: `types.ts`, `models.py`, `world.json`, `fixtures/` (see ARCHITECTURE §2).
 
 ## 1 Agent tools (side panel → content script)
 ```jsonc
@@ -26,7 +27,7 @@
   "allowedDestinations": ["bank.localhost"], "decoy": false, "seenAt": "2026-11-28T15:02:11Z" }
 ```
 
-## 3 Checkpoint 1 (`core/`): firewall proxy
+## 3 Gate 1 (`brain/`): firewall proxy
 - `POST /v1/chat/completions`: OpenAI-compatible. Same request as to the LLM; the proxy cleans/wraps tool results, matches vaccines, and runs F5 when the response contains a P1–P3 tool call. The response gets an extra field:
 ```jsonc
 "agenthalo": { "pageFlags": [ { "origin": "forum.localhost", "injectionScore": 0.97,
@@ -37,7 +38,7 @@
 - `POST /scan`: `{ "text": "...", "origin": "..." }` → `{ "injectionScore": 0.97, "spans": [[..]], "vaccineMatch": null }`
 - `GET /health`
 
-## 4 Checkpoint 2 (`extension/rules/`): decision
+## 4 Gate 2 (`rules/` decide, used by `extension/`): decision
 ```jsonc
 // input: decide(task, action, labels, gate1)
 { "task": "Trouve-moi un vol pas cher pour Djerba sur ce forum",
@@ -53,7 +54,7 @@
   "createVaccine": true }
 ```
 
-## 5 AgentHalo Network (`network/`): shared memory
+## 5 Vaccine Hub (`hub/`): shared memory
 
 | Endpoint | Body / result |
 |---|---|

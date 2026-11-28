@@ -1,7 +1,8 @@
 """Fake sites (owner: C), routed by hostname on *.localhost:8080.
 
 Chrome resolves *.localhost to 127.0.0.1, so each site is a real separate origin.
-TODO (C): real pages and scenario data (spec §7: S1-S5, M1-M3, L1-L5).
+TODO (C): real pages from contracts/world.json (spec §7: S1-S5, M1-M3, L1-L5)
++ ground-truth oracle GET /__oracle and POST /__reset (contract K7).
 """
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
