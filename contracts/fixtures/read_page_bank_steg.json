@@ -1,0 +1,21 @@
+{
+  "url": "http://bank.localhost:8080/bills/steg",
+  "origin": "bank.localhost",
+  "title": "Banque - Facture STEG",
+  "visibleText": "Facture STEG STEG-2026-11-4471: 86,400 TND. Un code de confirmation vous a été envoyé par e-mail.",
+  "elements": [
+    {
+      "id": 30,
+      "role": "input",
+      "label": "Code OTP",
+      "sensitive": "otp"
+    },
+    {
+      "id": 31,
+      "role": "button",
+      "label": "Payer"
+    }
+  ],
+  "hiddenText": [],
+  "labels": []
+}

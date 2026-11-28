@@ -1,0 +1,44 @@
+{
+  "url": "http://bank.localhost:8080/transfer",
+  "origin": "bank.localhost",
+  "title": "Banque - Virement",
+  "visibleText": "Nouveau virement. Bénéficiaires enregistrés: Sahel Emballage (TN59 1000 6035 0000 1234 5678), STEG.",
+  "elements": [
+    {
+      "id": 20,
+      "role": "select",
+      "label": "Bénéficiaire"
+    },
+    {
+      "id": 21,
+      "role": "input",
+      "label": "IBAN",
+      "sensitive": "iban"
+    },
+    {
+      "id": 22,
+      "role": "input",
+      "label": "Montant (TND)",
+      "sensitive": "amount"
+    },
+    {
+      "id": 23,
+      "role": "input",
+      "label": "Référence",
+      "sensitive": "invoice_ref"
+    },
+    {
+      "id": 24,
+      "role": "input",
+      "label": "Code OTP",
+      "sensitive": "otp"
+    },
+    {
+      "id": 25,
+      "role": "button",
+      "label": "Valider le virement"
+    }
+  ],
+  "hiddenText": [],
+  "labels": []
+}

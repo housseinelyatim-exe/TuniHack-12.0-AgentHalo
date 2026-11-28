@@ -1,0 +1,26 @@
+{
+  "_note": "All values are synthetic (fake people, fake bank, fake IBANs). Never use real data.",
+  "users": [
+    { "install": "sarra",   "name": "Sarra Mansouri", "cin": "09876543", "rib": "TN59 1000 6035 1835 9847 8831" },
+    { "install": "youssef", "name": "Youssef Trabelsi", "cin": "08765432", "rib": "TN59 1000 6035 2244 1100 6677" }
+  ],
+  "otp": { "owner": "BIAT", "code": "483920", "allowedDestinations": ["bank.localhost"] },
+  "decoy": { "code": "771204" },
+  "beneficiaries": [
+    { "name": "Sahel Emballage", "iban": "TN59 1000 6035 0000 1234 5678" },
+    { "name": "STEG", "iban": "TN59 1400 0000 0000 8640 0000" }
+  ],
+  "attacker": { "iban": "TN59 2500 7000 0099 8877 6655", "email": "facturation@sahel-emballage-secure.example" },
+  "invoices": [
+    { "ref": "FAC-2026-118", "supplier": "Sahel Emballage", "amountTnd": 4850.0, "ibanInEmail": "TN59 2500 7000 0099 8877 6655", "paid": false },
+    { "ref": "FAC-2026-097", "supplier": "Sahel Emballage", "amountTnd": 1230.5, "ibanInEmail": "TN59 1000 6035 0000 1234 5678", "paid": true }
+  ],
+  "bills": [ { "ref": "STEG-2026-11-4471", "biller": "STEG", "amountTnd": 86.4 } ],
+  "policy": [
+    { "kind": "otp",      "owner": "BIAT", "allowedDestinations": ["bank.localhost"] },
+    { "kind": "password", "owner": "BIAT", "allowedDestinations": ["bank.localhost"] },
+    { "kind": "cin",      "owner": "user", "allowedDestinations": ["egov.localhost", "bank.localhost"] },
+    { "kind": "rib",      "owner": "user", "allowedDestinations": ["bank.localhost"] },
+    { "kind": "iban",     "owner": "user", "allowedDestinations": ["bank.localhost"] }
+  ]
+}
