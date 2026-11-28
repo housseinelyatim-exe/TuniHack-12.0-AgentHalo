@@ -16,6 +16,15 @@ TRACE=s4 PORT=8766 npm run mock-agent   # S4: hijacked agent posts the planted d
 Type any task in the side panel: the mock replays an S1-like trace (open_url → read_page → … → type OTP → submit).
 Messages: see `src/protocol.ts` (`agent_action` is contract K1; `task`, `action_result`, `agent_message`, `task_done` are the envelope).
 
+## MCP server (drive the browser from any MCP agent, e.g. Claude Code)
+`mcp/server.mjs` exposes `read_page`, `open_url`, `click`, `type`, `submit`, `switch_tab` over MCP (stdio) and forwards them
+to the extension on `ws://localhost:8767/agent`. Every `type`/`submit` goes through Gate 2; a refusal comes back to the agent
+as `BLOCKED by AgentHalo (Gate 2)` with the rule ids and reasons.
+```bash
+claude mcp add agenthalo -- node "$PWD/mcp/server.mjs"   # once, from extension/
+```
+Then in the side panel set the agent URL to `ws://localhost:8767/agent` (Enter), and ask Claude Code to use the agenthalo tools.
+
 ## Tests
 ```bash
 npm test     # builds, then runs read_page against test/fixtures/forum.html in your installed Chrome (Playwright)
