@@ -2,6 +2,7 @@
 // prepareAction validates now and returns the effect to run later, so the side panel gets its answer
 // before a click/submit navigates the page away.
 import { ID_ATTR, hiddenReason } from "./readPage";
+import { allowNextSubmit } from "./watch";
 
 export interface ActionArgs { elementId?: number; text?: string }
 
@@ -43,7 +44,8 @@ export function prepareAction(tool: string, args: ActionArgs): () => void {
       const form = el instanceof HTMLFormElement ? el : el?.closest("form") ?? document.querySelector("form");
       if (!form) throw new Error("no form to submit");
       const button = el && el !== form && el.matches("button, input[type=submit]") ? el : undefined;
-      return () => form.requestSubmit(button);
+      // Already checked by Gate 2 in the side panel: the page watcher must not check it again.
+      return () => { allowNextSubmit(); form.requestSubmit(button); };
     }
     default:
       throw new Error(`unknown page action ${tool}`);

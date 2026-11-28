@@ -90,6 +90,9 @@ function sensitiveOf(el: Element, label: string): string | undefined {
   return undefined;
 }
 
+/** Field kind of a form field (otp, cin, iban, …), "text" if nothing sensitive. Used by the page watcher. */
+export const fieldKindOf = (el: Element) => sensitiveOf(el, labelOf(el)) ?? "text";
+
 let nextId = 1;
 function elementsOf(): PageElement[] {
   const out: PageElement[] = [];

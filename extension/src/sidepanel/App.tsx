@@ -50,7 +50,24 @@ export function App() {
     if (vaccine && ev.install !== install()) add({ kind: "note", text: ev.message });
   }), []);
 
-  useEffect(() => { enforce.current = protection; localStorage.setItem("protection", protection ? "on" : "off"); }, [protection]);
+  useEffect(() => {
+    enforce.current = protection; localStorage.setItem("protection", protection ? "on" : "off");
+    chrome.storage?.local.set({ protection: protection ? "on" : "off" }); // the page watcher obeys the same switch
+  }, [protection]);
+
+  // Page watcher (content script): a form submitted by ANY agent or person was stopped or needs approval.
+  useEffect(() => {
+    const on = (msg: { kind?: string; origin?: string; decision?: DecideOutput }) => {
+      if (msg?.kind !== "agenthalo:watched" || !msg.decision) return;
+      const d = msg.decision;
+      for (const ev of decisionEvents(d, install())) { setFlow((m) => applyEvent(m, ev)); postEvent(ev); }
+      add({ kind: "note", text: `Page watcher on ${msg.origin}: a form was ${d.decision === "confirm" ? "held for your approval" : "stopped"} (not sent by our agent).` });
+      add({ kind: "decision", action: { type: "agent_action", id: "watch", tool: "submit", args: {} }, d });
+      if (d.decision !== "confirm") setBlocked(true);
+    };
+    chrome.runtime?.onMessage.addListener(on);
+    return () => chrome.runtime?.onMessage.removeListener(on);
+  }, []);
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [steps, pending]);
 
   useEffect(() => {
