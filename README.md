@@ -20,5 +20,5 @@ Never push to `main`. Create a branch `<owner>/<topic>`, push it, and open a pul
 ## Disclosures (every external model, API, dataset and notable library)
 | Type | Name | Link | How we use it |
 |---|---|---|---|
-| Library | FastAPI, Uvicorn, httpx, pydantic | | Python services |
+| Library | FastAPI, Uvicorn, httpx, pydantic, websockets | | Python services (websockets: brain ↔ side panel socket) |
 | Library | Vitest, TypeScript | | Rules package tests |
