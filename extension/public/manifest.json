@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "AgentHalo",
-  "description": "One guardian for AI agents: trust follows origin.",
+  "description": "A guardian angel for AI agents: trust follows origin.",
   "version": "0.1.0",
-  "side_panel": { "default_path": "sidepanel/index.html" },
+  "side_panel": { "default_path": "sidepanel.html" },
   "action": { "default_title": "AgentHalo" },
   "permissions": ["sidePanel", "scripting", "storage", "tabs", "declarativeNetRequest"],
   "host_permissions": ["http://*.localhost/*", "http://localhost/*"],
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [
-    { "matches": ["http://*.localhost/*"], "js": ["content/reader.js"], "run_at": "document_idle" }
+    { "matches": ["http://*.localhost/*"], "js": ["content.js"], "run_at": "document_idle" }
   ]
 }
