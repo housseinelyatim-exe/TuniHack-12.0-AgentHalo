@@ -3,8 +3,8 @@
 Now: WebSocket /agent (K1) driving the extension with the mock agent (AGENT_MODE=mock) or the real
 LLM agent loop (AGENT_MODE=llm, agent_loop.py), /tasks (K6), /health, and /v1/chat/completions answered
 by Ollama / any OpenAI-compatible API (default) or Claude (LLM_PROVIDER=anthropic).
-Still a stub: /scan and the Gate 1 checks.
-TODO (B): F2-F6 from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
+Gate 1 (firewall.py): F1 clean, F2 detect (/scan), F4 wrap, F6 annotate, in the LLM agent loop.
+TODO (B): F3 vaccine match, F5 from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
 wrap, counterfactual check, annotate with the `agenthalo` field, contracts/README.md §3).
 """
 import asyncio
@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import agent_loop, mock_agent
+from . import agent_loop, firewall, mock_agent
 from .claude_adapter import AdapterError, ClaudeBackend
 from .protocol import ActionResult, StartTask, TaskRequest, to_brain
 from .sessions import Connection, registry
@@ -157,7 +157,8 @@ async def chat(req: Request):
 
 @app.post("/scan")
 async def scan(payload: dict):
-    return {"injectionScore": 0.0, "spans": [], "vaccineMatch": None}  # TODO (B)
+    """K4 / F2: injection score + spans for a text (heuristic + LLM judge when the model answers)."""
+    return await firewall.scan_text(str(payload.get("text", "")), bool(payload.get("hidden", False)), complete)
 
 
 # ---------- K4: incident → vaccine (STUB, kept from contracts PR #8). TODO (B): fingerprints + embedding, sign, publish to the hub ----------
