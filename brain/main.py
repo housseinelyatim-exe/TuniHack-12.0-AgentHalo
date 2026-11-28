@@ -1,7 +1,8 @@
 """AgentHalo Brain (owner: B): agent loop + Gate 1 firewall on :8765.
 
-Now: WebSocket /agent (K1) driving the extension with the mock agent, /tasks (K6), /health.
-Still pass-through: /v1/chat/completions and /scan.
+Now: WebSocket /agent (K1) driving the extension with the mock agent, /tasks (K6), /health,
+and /v1/chat/completions answered by Claude (LLM_PROVIDER=anthropic) or any OpenAI-compatible API.
+Still a stub: /scan and the Gate 1 checks.
 TODO (B): real agent loop; F1-F6 from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
 wrap, counterfactual check, annotate with the `agenthalo` field, contracts/README.md §3).
 """
@@ -11,9 +12,11 @@ import os
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from . import mock_agent
+from .claude_adapter import AdapterError, ClaudeBackend
 from .protocol import ActionResult, StartTask, TaskRequest, to_brain
 from .sessions import Connection, registry
 
@@ -22,6 +25,11 @@ log = logging.getLogger("agenthalo.brain")
 app = FastAPI(title="AgentHalo Brain")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+# anthropic: Claude through the official SDK (key: ANTHROPIC_API_KEY) · openai: any OpenAI-compatible API (Ollama…)
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER") or ("anthropic" if os.environ.get("ANTHROPIC_API_KEY") else "openai")
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")  # used when the caller names no claude-* model
+CLAUDE_EFFORT = os.environ.get("CLAUDE_EFFORT", "low")  # low keeps each agent step fast; raise if quality drops
+_claude: ClaudeBackend | None = None
 AGENT_MODE = os.environ.get("AGENT_MODE", "mock")  # only "mock" for now
 ACTION_TIMEOUT_S = float(os.environ.get("AGENT_ACTION_TIMEOUT", "30"))
 STEP_DELAY_S = float(os.environ.get("AGENT_STEP_DELAY", "0.4"))  # pause after each agent message, for humans
@@ -29,7 +37,9 @@ STEP_DELAY_S = float(os.environ.get("AGENT_STEP_DELAY", "0.4"))  # pause after e
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "brain", "agentMode": AGENT_MODE,
+    return {"ok": True, "service": "brain", "agentMode": AGENT_MODE, "llmProvider": LLM_PROVIDER,
+            "llmModel": CLAUDE_MODEL if LLM_PROVIDER == "anthropic" else os.environ.get("LLM_MODEL"),
+            "llmKey": bool(os.environ.get("ANTHROPIC_API_KEY") if LLM_PROVIDER == "anthropic" else LLM_API_KEY),
             "installs": sorted(c.install or "?" for c in registry.connections)}
 
 
@@ -95,14 +105,39 @@ async def agent_socket(ws: WebSocket):
         registry.connections.remove(conn)
 
 
-@app.post("/v1/chat/completions")
-async def chat(req: Request):
-    body = await req.json()
+def openai_error(status: int, message: str, kind: str = "invalid_request_error") -> JSONResponse:
+    return JSONResponse({"error": {"message": message, "type": kind}}, status_code=status)
+
+
+def claude() -> ClaudeBackend:
+    global _claude
+    if _claude is None:
+        _claude = ClaudeBackend(CLAUDE_MODEL, CLAUDE_EFFORT)
+    return _claude
+
+
+async def complete(body: dict) -> dict:
+    """One chat completion from the configured provider (OpenAI format in and out). Raises AdapterError."""
+    if LLM_PROVIDER == "anthropic":
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            raise AdapterError(503, "no ANTHROPIC_API_KEY: add it to .env (see .env.example), or run with AGENT_MODE=mock")
+        return await claude().complete(body)
     async with httpx.AsyncClient(timeout=120) as client:
         r = await client.post(f"{LLM_BASE_URL}/chat/completions", json=body,
                               headers={"Authorization": f"Bearer {LLM_API_KEY}"})
-    out = r.json()
-    out["agenthalo"] = {"pageFlags": [], "counterfactual": {"checked": False}}  # TODO (B)
+    if r.status_code != 200:
+        raise AdapterError(r.status_code, f"LLM API error {r.status_code}: {r.text[:300]}", "api_error")
+    return r.json()
+
+
+@app.post("/v1/chat/completions")
+async def chat(req: Request):
+    body = await req.json()
+    try:
+        out = await complete(body)
+    except AdapterError as e:
+        return openai_error(e.status, e.message, e.kind)
+    out["agenthalo"] = {"pageFlags": [], "counterfactual": {"checked": False}}  # TODO (B): Gate 1 F1-F6
     return out
 
 
