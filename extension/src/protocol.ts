@@ -1,29 +1,8 @@
-// K1 transport over ws://localhost:8765/agent (contracts/README.md §1).
-// `agent_action` is the contract shape; the other messages are the minimal envelope
-// around it (proposed to B / contracts in the PR).
-export const AGENT_WS_URL = "ws://localhost:8765/agent";
+// K1 transport over ws://localhost:8765/agent: shapes come from contracts/types.ts (source of truth).
+import type { ActionResult as K1ActionResult, DecideOutput, StartTask } from "../../contracts/types";
+export { AGENT_WS_URL } from "../../contracts/types";
+export type { AgentAction, AgentMessage, FromBrain, Gate1Verdict, Protection, ReadPageResult, StartTask, TaskDone, Tool } from "../../contracts/types";
 
-export type Tool = "read_page" | "click" | "type" | "submit" | "open_url" | "switch_tab";
-
-export interface Gate1Verdict {
-  pageFlagged: boolean;
-  counterfactual: "hijack" | "consistent" | "unchecked";
-}
-
-// brain → extension
-export interface AgentAction {
-  type: "agent_action";
-  id: string;
-  tabId?: number;
-  tool: Tool;
-  args: { elementId?: number; text?: string; url?: string };
-  gate1?: Gate1Verdict;
-}
-export interface AgentMessage { type: "agent_message"; text: string }
-export interface TaskDone { type: "task_done"; runId?: string; summary?: string }
-export type FromBrain = AgentAction | AgentMessage | TaskDone;
-
-// extension → brain
-export interface StartTask { type: "task"; task: string; install: string; protection: "off" | "gate1" | "gate2" | "both" }
-export interface ActionResult { type: "action_result"; id: string; ok: boolean; result?: unknown; error?: string }
+// brain/protocol.py also accepts the Gate 2 decision when the extension refused an action.
+export interface ActionResult extends K1ActionResult { decision?: DecideOutput }
 export type ToBrain = StartTask | ActionResult;

@@ -74,12 +74,12 @@ function roleOf(el: Element): string {
   const type = (el as HTMLInputElement).type;
   if (tag === "input" && (type === "submit" || type === "button")) return "button";
   if (tag === "input" && (type === "checkbox" || type === "radio")) return type;
-  return tag === "select" ? "select" : "input";
+  return tag === "select" || tag === "textarea" ? tag : "input";
 }
 // Field hint for Gate 2 (value labels themselves come from rules.extractLabels).
 function sensitiveOf(el: Element, label: string): string | undefined {
   const h = el as HTMLInputElement;
-  if (roleOf(el) !== "input") return undefined;
+  if (roleOf(el) !== "input" && roleOf(el) !== "textarea") return undefined;
   const s = `${label} ${h.name} ${h.id} ${h.autocomplete}`.toLowerCase();
   if (h.type === "password") return "password";
   if (/one-time-code|otp|code de confirmation|verification code|confirmation code/.test(s)) return "otp";
