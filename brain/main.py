@@ -33,12 +33,13 @@ def health():
             "installs": sorted(c.install or "?" for c in registry.connections)}
 
 
-def start_run(conn: Connection, task: str, install: str, protection: str, scenario: str | None):
+def start_run(conn: Connection, task: str, install: str, protection: str, scenario: str | None,
+              run_id: str | None = None):
     """Start a mock run on this panel. Raises ValueError with a message for the user."""
     if conn.run is not None:
         raise ValueError(f"run {conn.run.run_id} is still in progress on this side panel")
     chosen = mock_agent.pick_scenario(task, scenario)
-    run = registry.new_run(install, task, protection)
+    run = registry.new_run(install, task, protection, run_id)
     run.scenario = chosen
     conn.run = run
     conn.task = asyncio.create_task(mock_agent.run_scenario(conn, run, STEP_DELAY_S))
@@ -82,7 +83,7 @@ async def agent_socket(ws: WebSocket):
             if isinstance(msg, StartTask):
                 conn.install = msg.install
                 try:
-                    start_run(conn, msg.task, msg.install, msg.protection, msg.scenario)
+                    start_run(conn, msg.task, msg.install, msg.protection, msg.scenario, msg.runId)
                 except ValueError as e:
                     await conn.send({"type": "agent_message", "text": f"⚠️ {e}"})
             elif isinstance(msg, ActionResult) and not conn.resolve(msg):

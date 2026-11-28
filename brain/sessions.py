@@ -30,8 +30,11 @@ class Run:
     steps: list[dict[str, Any]] = field(default_factory=list)
 
     def public(self) -> dict[str, Any]:
-        return {"runId": self.run_id, "install": self.install, "task": self.task, "protection": self.protection,
-                "scenario": self.scenario, "status": self.status, "summary": self.summary, "steps": self.steps}
+        """contracts TaskStatus (runId, state, summary) plus details: status says how a finished run ended."""
+        state = {"running": "running", "error": "error"}.get(self.status, "done")
+        return {"runId": self.run_id, "state": state, "summary": self.summary, "status": self.status,
+                "install": self.install, "task": self.task, "protection": self.protection,
+                "scenario": self.scenario, "steps": self.steps}
 
 
 class Connection:
@@ -112,8 +115,10 @@ class Registry:
             return anonymous[0]
         return None
 
-    def new_run(self, install: str, task: str, protection: str) -> Run:
-        run = Run(run_id=f"r-{uuid.uuid4().hex[:6]}", install=install, task=task, protection=protection)
+    def new_run(self, install: str, task: str, protection: str, run_id: str | None = None) -> Run:
+        if run_id is None or run_id in self.runs:
+            run_id = f"r-{uuid.uuid4().hex[:6]}"
+        run = Run(run_id=run_id, install=install, task=task, protection=protection)
         self.runs[run.run_id] = run
         return run
 

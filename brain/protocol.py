@@ -19,6 +19,7 @@ class StartTask(BaseModel):
     task: str
     install: str
     protection: Protection = "both"
+    runId: str | None = None  # contracts StartTask: the panel may name the run
     scenario: str | None = None  # mock mode only: force "S1" / "L1"
 
 

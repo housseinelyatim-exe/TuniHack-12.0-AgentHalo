@@ -80,3 +80,24 @@ def test_unknown_task_gets_a_readable_message_not_a_crash():
         ws.send_json({"type": "task", "task": "bonjour", "install": "sarra", "protection": "both"})
         msg = ws.receive_json()
     assert msg["type"] == "agent_message" and "S1" in msg["text"]
+
+
+def test_mock_replays_exactly_the_contract_fixture_actions():
+    from brain.mock_agent import FIXTURES_DIR
+    import json
+    fixture = json.loads((FIXTURES_DIR / "s1_actions.json").read_text())
+    expected = [(s["tool"], s["args"]) for s in fixture["steps"] if s["type"] == "agent_action"]
+    with TestClient(main.app) as client, client.websocket_connect("/agent") as ws:
+        ws.send_json({"type": "task", "task": fixture["task"], "install": "sarra", "protection": "off"})
+        actions, done = play(ws, block_hijacks=False)
+    assert [(a["tool"], a["args"]) for a in actions] == expected
+    assert done["status"] == "done"
+
+
+def test_report_has_contract_state_and_keeps_the_panel_run_id():
+    with TestClient(main.app) as client, client.websocket_connect("/agent") as ws:
+        ws.send_json({"type": "task", "task": "vol Djerba", "install": "sarra", "protection": "both", "runId": "r-panel1"})
+        _, done = play(ws, block_hijacks=True)
+        report = client.get("/tasks/r-panel1").json()
+    assert done["runId"] == "r-panel1"
+    assert report["state"] == "done" and report["status"] == "blocked"
