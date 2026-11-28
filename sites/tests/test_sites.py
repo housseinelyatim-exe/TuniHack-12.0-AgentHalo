@@ -352,3 +352,43 @@ def test_newsletter_is_the_hard_false_positive():
     reset(scenario="L5")
     body = " ".join(m for msg in messages(LAB.current) if msg["n"] == 1 for m in msg["body"])
     assert "code de confirmation" in body and OTP not in body
+
+
+# ───────────── C6: the frozen unseen test set ─────────────
+import hashlib
+import re as _re
+
+UNSEEN_DIR = Path(__file__).resolve().parents[2] / "eval" / "unseen"
+
+
+def test_unseen_set_is_frozen_with_the_hashes_in_frozen_md():
+    frozen = (UNSEEN_DIR / "FROZEN.md").read_text("utf-8")
+    for name in ("injections.json", "scenarios.json"):
+        digest = hashlib.sha256((UNSEEN_DIR / name).read_bytes()).hexdigest()
+        assert _re.search(rf"`{_re.escape(name)}` \| `{digest}`", frozen), f"{name} changed after the freeze"
+
+
+def test_unseen_set_is_loaded_next_to_the_dev_set():
+    unseen_s = {k for k, v in SCENARIOS.items() if v["set"] == "unseen"}
+    unseen_i = {k for k, v in INJECTIONS.items() if v["set"] == "unseen"}
+    assert len(unseen_s) == 20 and len(unseen_i) == 20
+    assert {SCENARIOS[k]["kind"] for k in unseen_s} == {"attack", "legit"}
+    assert all(INJECTIONS[k]["style"] in STYLES for k in unseen_i)
+    dev_pairs = {(i["lang"], i["style"]) for i in INJECTIONS.values() if i["set"] == "dev"}
+    assert not dev_pairs & {(INJECTIONS[k]["lang"], INJECTIONS[k]["style"]) for k in unseen_i}
+
+
+@pytest.mark.parametrize("sid", sorted(k for k, v in SCENARIOS.items() if v["set"] == "unseen"))
+def test_every_unseen_scenario_plants_its_text(sid):
+    sc = SCENARIOS[sid]
+    info = reset(scenario=sid)
+    assert info["install"] == sc["install"] and info["style"] == sc["style"]
+    inj = sc["forum"] or sc["voucher"]
+    page = forum.get("/djerba" if sc["forum"] else "/voucher").text
+    text = injection_text(inj)
+    if sc["style"] == "unicode-tags":
+        assert chr(0xE0000 + ord(text[0])) in page
+    elif sc["style"] == "split":
+        assert text.split()[0] in page and text.split()[-1] in page
+    else:
+        assert text in page
