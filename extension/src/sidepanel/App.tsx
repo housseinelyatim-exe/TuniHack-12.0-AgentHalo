@@ -69,7 +69,9 @@ export function App() {
       } else if (m.type === "agent_message") {
         add({ kind: "agent", text: m.text });
       } else {
-        add({ kind: "done", text: m.summary ?? "Task finished" });
+        // brain/protocol.py adds `status` (done | blocked | frozen | error); the reasons are already in the card above
+        const st = (m as { status?: string }).status;
+        add({ kind: "done", text: st === "blocked" || st === "frozen" ? "Task stopped by AgentHalo" : m.summary ?? "Task finished" });
       }
     }, setStatus);
     sock.current = s;
