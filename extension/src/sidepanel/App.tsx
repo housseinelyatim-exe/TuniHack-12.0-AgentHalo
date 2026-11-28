@@ -4,6 +4,7 @@ import { AGENT_WS_URL, type AgentAction, type FromBrain } from "../protocol";
 import type { DecideOutput } from "../../../contracts/types";
 import { connectAgent, type Status } from "./agentSocket";
 import { execute, gate2 } from "./executor";
+import { world } from "./gate2";
 import { DecisionCard } from "./Decision";
 import { HaloMark, haloLabel, type HaloState } from "./HaloMark";
 import { FlowMap } from "./FlowMap";
@@ -28,6 +29,7 @@ export function App() {
   const [steps, setSteps] = useState<Step[]>([]);
   const [task, setTask] = useState("");
   const [url, setUrl] = useState(() => localStorage.getItem("agentUrl") ?? AGENT_WS_URL);
+  const [me, setMe] = useState(install);
   const [protection, setProtection] = useState(() => localStorage.getItem("protection") !== "off");
   const [pending, setPending] = useState<Pending | null>(null);
   const [frozen, setFrozen] = useState<{ action: AgentAction; d: DecideOutput } | null>(null);
@@ -127,12 +129,16 @@ export function App() {
             title="When on, every code, identity value and payment is checked before the agent can use it">
             <span className="switch"><i /></span>Protection {protection ? "on" : "off"}
           </button>
+          <select className="install mono" value={me} title="Which user this Chrome profile is (install id sent with every task and event)"
+            onChange={(e) => { localStorage.setItem("install", e.target.value); setMe(e.target.value); }}>
+            {world.users.map((u) => <option key={u.install} value={u.install}>{u.name.split(" ")[0]}</option>)}
+          </select>
           <input className="agent-url mono" key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} title="Agent WebSocket URL (Enter to switch)" />
         </div>
       </header>
 
-      <FlowMap model={flow} me={install()} />
+      <FlowMap model={flow} me={me} />
 
       {(pending || frozen) && (
         <div className="pinned">
