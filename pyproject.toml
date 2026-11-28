@@ -13,3 +13,6 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]
+harness = [
+    "playwright>=1.48",
+]

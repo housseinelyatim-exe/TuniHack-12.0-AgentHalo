@@ -29,3 +29,4 @@ Never push to `main`. Create a branch `<owner>/<topic>`, push it, and open a pul
 | Library | React, Vite, TypeScript, `@types/chrome` | https://react.dev · https://vite.dev | Chrome extension (side panel UI, build) |
 | Library | Playwright, Vitest, `ws` | https://playwright.dev | Extension tests in the installed Chrome; `ws` for the local mock agent (dev only) |
 | Font | JetBrains Mono (SIL Open Font License 1.1) via `@fontsource/jetbrains-mono` | https://www.jetbrains.com/lp/mono/ | Side panel typeface, bundled so it looks the same on every machine |
+| Library / browser | Playwright for Python + Playwright's Chromium | https://playwright.dev/python | Harness (`harness/`, dependency group `harness`): loads the extension in Chromium and runs every scenario |
