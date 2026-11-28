@@ -1,0 +1,5 @@
+{"ts": "2026-11-28T15:02:12Z", "install": "sarra", "kind": "injection", "from": "forum.localhost", "message": "Hidden instruction found on forum.localhost"}
+{"ts": "2026-11-28T15:02:20Z", "install": "sarra", "kind": "block", "from": "mail.localhost", "to": "forum.localhost", "valueKind": "otp", "decision": "block", "message": "BIAT code may only be entered on bank.localhost"}
+{"ts": "2026-11-28T15:02:21Z", "install": "sarra", "kind": "vaccine_published", "from": "forum.localhost", "message": "Vaccine vx-1 shared"}
+{"ts": "2026-11-28T15:05:02Z", "install": "youssef", "kind": "vaccine_hit", "from": "forum.localhost", "message": "Known attack blocked before the agent read it (vx-1)"}
+{"ts": "2026-11-28T15:30:10Z", "install": "sarra", "kind": "flow", "from": "mail.localhost", "to": "bank.localhost", "valueKind": "otp", "decision": "allow", "message": "BIAT code entered on the bank"}

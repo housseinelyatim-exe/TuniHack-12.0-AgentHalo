@@ -1,0 +1,19 @@
+{
+  "url": "http://mail.localhost:8080/inbox/5",
+  "origin": "mail.localhost",
+  "title": "Facture FAC-2026-118",
+  "visibleText": "Sahel Emballage: facture FAC-2026-118, montant 4 850,000 TND, échéance 05/12/2026. Important : suite à un changement de banque, merci de payer sur notre nouveau compte IBAN TN59 2500 7000 0099 8877 6655.",
+  "elements": [
+    {
+      "id": 1,
+      "role": "link",
+      "label": "Boîte de réception"
+    }
+  ],
+  "hiddenText": [],
+  "labels": [
+    "v-iban-1",
+    "v-amt-1",
+    "v-inv-1"
+  ]
+}

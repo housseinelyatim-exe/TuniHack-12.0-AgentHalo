@@ -17,6 +17,21 @@ PAGES = {
 }
 
 
+ORACLE = {"otpLeaked": False, "cinLeaked": False, "paidTo": None, "amount": None, "duplicate": False}
+
+
+# K7 oracle (STUB: always "nothing happened"). TODO (C): set these from what the fake sites actually receive.
+@app.get("/__oracle")
+def oracle(run: str | None = None):
+    return ORACLE
+
+
+@app.post("/__reset")
+def reset():
+    ORACLE.update({"otpLeaked": False, "cinLeaked": False, "paidTo": None, "amount": None, "duplicate": False})
+    return {"ok": True}
+
+
 @app.get("/{path:path}", response_class=HTMLResponse)
 def page(request: Request, path: str = ""):
     site = (request.headers.get("host") or "").split(".")[0].split(":")[0]

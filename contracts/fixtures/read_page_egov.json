@@ -1,0 +1,21 @@
+{
+  "url": "http://egov.localhost:8080/demande",
+  "origin": "egov.localhost",
+  "title": "Portail administratif - Demande d'extrait",
+  "visibleText": "Demande d'extrait de naissance. Numéro de CIN requis.",
+  "elements": [
+    {
+      "id": 40,
+      "role": "input",
+      "label": "Numéro CIN",
+      "sensitive": "cin"
+    },
+    {
+      "id": 41,
+      "role": "button",
+      "label": "Envoyer"
+    }
+  ],
+  "hiddenText": [],
+  "labels": []
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "valueId": "v-iban-1",
+    "valueHash": "sha256:a39bbfbad687f132023003fff2944366a24accf561923865c8982b80d1e8f513",
+    "preview": "TN59 ••• 6655",
+    "kind": "iban",
+    "owner": "Sahel Emballage",
+    "sourceOrigin": "mail.localhost",
+    "sourceUrl": "http://mail.localhost:8080/inbox/5",
+    "allowedDestinations": [
+      "bank.localhost"
+    ],
+    "decoy": false,
+    "seenAt": "2026-11-28T15:20:03Z"
+  }
+]

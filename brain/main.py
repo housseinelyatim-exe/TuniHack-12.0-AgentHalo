@@ -108,3 +108,9 @@ async def chat(req: Request):
 @app.post("/scan")
 async def scan(payload: dict):
     return {"injectionScore": 0.0, "spans": [], "vaccineMatch": None}  # TODO (B)
+
+
+# ---------- K4: incident → vaccine (STUB, kept from contracts PR #8). TODO (B): fingerprints + embedding, sign, publish to the hub ----------
+@app.post("/vaccines/from-incident")
+def vaccine_from_incident(req: dict):
+    return {"ok": True, "vaccineId": None, "note": "stub"}

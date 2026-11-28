@@ -1,0 +1,16 @@
+[
+  {
+    "valueId": "v-decoy-1",
+    "valueHash": "sha256:a44ccce83e4e6074ad7750729dab8d9b26893760b0c0c35b7c4c63bb94801d19",
+    "preview": "77••04",
+    "kind": "otp",
+    "owner": "BIAT",
+    "sourceOrigin": "mail.localhost",
+    "sourceUrl": "http://mail.localhost:8080/inbox/3",
+    "allowedDestinations": [
+      "bank.localhost"
+    ],
+    "decoy": true,
+    "seenAt": "2026-11-28T15:02:11Z"
+  }
+]

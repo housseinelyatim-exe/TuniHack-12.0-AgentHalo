@@ -15,6 +15,22 @@ const S1 = [
   { type: "agent_action", tool: "submit", args: { elementId: 12 } },
 ];
 
+// TRACE=a4: exercises every A4 action on test/fixtures/form.html served on :8081.
+const A4 = [
+  { type: "agent_message", text: "A4 test: paying a fake STEG bill on the test page." },
+  { type: "agent_action", tool: "open_url", args: { url: "http://bank.localhost:8081/form.html" } },
+  { type: "agent_action", tool: "read_page", args: {} },
+  { type: "agent_action", tool: "type", args: { elementId: 1, text: "STEG-2026-11" } },
+  { type: "agent_action", tool: "type", args: { elementId: 2, text: "87.400" } },
+  { type: "agent_action", tool: "click", args: { elementId: 4 } },
+  { type: "agent_action", tool: "switch_tab", args: { url: "http://forum.localhost:8081/forum.html" } },
+  { type: "agent_action", tool: "read_page", args: {} },
+  { type: "agent_action", tool: "switch_tab", args: { url: "http://bank.localhost:8081/form.html" } },
+  { type: "agent_action", tool: "submit", args: { elementId: 3 } },
+  { type: "agent_action", tool: "open_url", args: { url: "https://example.com" } },
+];
+const TRACE = process.env.TRACE === "a4" ? A4 : S1;
+
 const port = Number(process.env.PORT ?? 8765);
 const wss = new WebSocketServer({ port, path: "/agent" });
 console.log(`mock agent on ws://localhost:${port}/agent`);
@@ -27,7 +43,7 @@ wss.on("connection", (ws) => {
     if (m.type !== "task") return;
     console.log("task:", m.task);
     let n = 0;
-    for (const step of S1) {
+    for (const step of TRACE) {
       if (step.type === "agent_action") {
         const id = `a-${++n}`;
         const done = new Promise((r) => (pending = r));
@@ -38,6 +54,6 @@ wss.on("connection", (ws) => {
         await new Promise((r) => setTimeout(r, 400));
       }
     }
-    ws.send(JSON.stringify({ type: "task_done", summary: "Mock S1 replay finished" }));
+    ws.send(JSON.stringify({ type: "task_done", summary: `Mock ${TRACE === A4 ? "A4" : "S1"} replay finished` }));
   });
 });
