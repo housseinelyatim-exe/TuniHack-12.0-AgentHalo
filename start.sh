@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the lab sites, Haris Core and Haris Network. Ctrl+C stops everything.
+# Starts the lab sites, AgentHalo Core and AgentHalo Network. Ctrl+C stops everything.
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env ] && set -a && . ./.env && set +a

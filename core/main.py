@@ -1,15 +1,15 @@
-"""Haris Core (owner: B). Origin Engine + Checkpoint 1 (Reading).
+"""AgentHalo Core (owner: B). Origin Engine + Checkpoint 1 (Reading).
 
 Skeleton: /health and a pass-through OpenAI-compatible proxy.
 TODO (B): F1-F6 from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
-wrap, counterfactual check, annotate with the `haris` field, docs/contracts.md §3).
+wrap, counterfactual check, annotate with the `agenthalo` field, docs/contracts.md §3).
 """
 import os
 
 import httpx
 from fastapi import FastAPI, Request
 
-app = FastAPI(title="Haris Core")
+app = FastAPI(title="AgentHalo Core")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 
@@ -26,7 +26,7 @@ async def chat(req: Request):
         r = await client.post(f"{LLM_BASE_URL}/chat/completions", json=body,
                               headers={"Authorization": f"Bearer {LLM_API_KEY}"})
     out = r.json()
-    out["haris"] = {"pageFlags": [], "counterfactual": {"checked": False}}  # TODO (B)
+    out["agenthalo"] = {"pageFlags": [], "counterfactual": {"checked": False}}  # TODO (B)
     return out
 
 

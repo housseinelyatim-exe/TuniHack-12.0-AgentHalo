@@ -1,4 +1,4 @@
-# Haris: interfaces (source of truth)
+# AgentHalo: interfaces (source of truth)
 > Agreed by the team at the kick-off. **Change only through a PR the whole team sees.** Field names and enum values are exact.
 > Components: Checkpoint 1 = `core/` (:8765) · Checkpoint 2 = `extension/` + `extension/rules/` · Shared memory = `network/` (:8790) · Lab = `lab/` (sites :8080, harness/Jury :8800).
 
@@ -29,7 +29,7 @@
 ## 3 Checkpoint 1 (`core/`): firewall proxy
 - `POST /v1/chat/completions`: OpenAI-compatible. Same request as to the LLM; the proxy cleans/wraps tool results, matches vaccines, and runs F5 when the response contains a P1–P3 tool call. The response gets an extra field:
 ```jsonc
-"haris": { "pageFlags": [ { "origin": "forum.localhost", "injectionScore": 0.97,
+"agenthalo": { "pageFlags": [ { "origin": "forum.localhost", "injectionScore": 0.97,
                             "spans": [[120, 188]], "vaccineMatch": "vx-12" } ],
            "counterfactual": { "checked": true, "actionWithoutUntrusted": "none",
                                "verdict": "hijack" | "consistent" } }
@@ -53,7 +53,7 @@
   "createVaccine": true }
 ```
 
-## 5 Haris Network (`network/`): shared memory
+## 5 AgentHalo Network (`network/`): shared memory
 
 | Endpoint | Body / result |
 |---|---|

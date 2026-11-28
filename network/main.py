@@ -1,4 +1,4 @@
-"""Haris Network (owner: B). Shared memory: signed vaccines (herd immunity).
+"""AgentHalo Network (owner: B). Shared memory: signed vaccines (herd immunity).
 
 Skeleton: in-memory store. TODO (B): signature check, expiry, revoke, SQLite
 (docs/contracts.md §5, spec §4.4 anti-poisoning rules).
@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI
 
-app = FastAPI(title="Haris Network")
+app = FastAPI(title="AgentHalo Network")
 VACCINES: dict[str, dict] = {}
 
 

@@ -1,12 +1,12 @@
-# 🛡️ Haris: one guardian for AI agents
-**Trust follows origin.** Haris records where every instruction an AI agent receives and every value it uses came from, and lets the agent enter codes, send identity data or make payments **only with what comes from a source you trust**. TuniHack 12.0, Protection track.
+# 😇 AgentHalo: a guardian angel for AI agents
+**Trust follows origin.** AgentHalo records where every instruction an AI agent receives and every value it uses came from, and lets the agent enter codes, send identity data or make payments **only with what comes from a source you trust**. TuniHack 12.0, Protection track.
 
 > Full spec: [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) · Interfaces: [`docs/contracts.md`](docs/contracts.md) · Contributor rules: [`CLAUDE.md`](CLAUDE.md)
 
 ## How to run
 ```bash
 cp .env.example .env        # add your LLM key
-./start.sh                  # lab sites :8080 · Haris Core :8765 · Haris Network :8790
+./start.sh                  # lab sites :8080 · AgentHalo Core :8765 · AgentHalo Network :8790
 cd extension && npm install && npm test
 # Chrome → chrome://extensions → Developer mode → Load unpacked → extension/
 ```

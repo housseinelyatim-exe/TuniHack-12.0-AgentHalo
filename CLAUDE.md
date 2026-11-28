@@ -1,4 +1,4 @@
-# CLAUDE.md: Haris (TuniHack 12.0, Protection track)
+# CLAUDE.md: AgentHalo (TuniHack 12.0, Protection track)
 
 Read this file fully before doing anything. Full spec: `docs/PROJECT_SPEC.md`. Interfaces: `docs/contracts.md`.
 
@@ -23,11 +23,11 @@ Read this file fully before doing anything. Full spec: `docs/PROJECT_SPEC.md`. I
 5. Never force-push, never rewrite `main` history, never commit secrets (`.env`, API keys).
 6. Small PRs, often (at least one per checkpoint). Pull `main` and rebase your branch every hour.
 
-## What Haris is (one paragraph)
-**Haris (حارس, "guardian") is one guardian for AI agents in the browser. Rule: _trust follows origin_.** The **Origin Engine** records where every **instruction** the AI receives and every **value** it uses (codes, passwords, CIN, RIB/IBAN, amounts) came from. **Checkpoint 1 (Reading, `core/`)** stops instructions coming from web pages; **Checkpoint 2 (Acting, `extension/`)** lets the AI do the 3 protected actions only with values from trusted origins:
+## What AgentHalo is (one paragraph)
+**AgentHalo (a guardian-angel halo over your AI agent) is one guardian for AI agents in the browser. Rule: _trust follows origin_.** The **Origin Engine** records where every **instruction** the AI receives and every **value** it uses (codes, passwords, CIN, RIB/IBAN, amounts) came from. **Checkpoint 1 (Reading, `core/`)** stops instructions coming from web pages; **Checkpoint 2 (Acting, `extension/`)** lets the AI do the 3 protected actions only with values from trusted origins:
 - **P1** entering a secret (OTP, password) · **P2** sending identity data (CIN, RIB, CNSS) · **P3** paying / changing a beneficiary.
 
-**Shared memory (`network/`)** shares signed "vaccines" between Haris installs (herd immunity). **Jury Mode (`lab/harness/`)** lets judges attack it live.
+**Shared memory (`network/`)** shares signed "vaccines" between AgentHalo installs (herd immunity). **Jury Mode (`lab/harness/`)** lets judges attack it live.
 
 ## Scope (don't drift)
 - Protect **only P1, P2, P3**. Reading, searching and browsing are never blocked.
@@ -41,8 +41,8 @@ Read this file fully before doing anything. Full spec: `docs/PROJECT_SPEC.md`. I
 | `extension/` | **A** | Chrome MV3 extension: side panel (chat, timeline, origin map, decision cards), content scripts (page reader, actions, hidden-text extraction, label capture) |
 | `extension/rules/` | **C** | Checkpoint 2 rules as **pure TypeScript functions** + unit tests (R1–R3, M1–M3, D1) |
 | `agent/` | **B** | Agent loop, tool definitions, LLM client, replay mode (imported by the side panel) |
-| `core/` | **B** | Haris Core (FastAPI :8765): Origin Engine service + Checkpoint 1 (OpenAI-compatible proxy, injection detector, counterfactual check, vaccine matching) |
-| `network/` | **B** | Haris Network (FastAPI :8790): signed vaccines hub |
+| `core/` | **B** | AgentHalo Core (FastAPI :8765): Origin Engine service + Checkpoint 1 (OpenAI-compatible proxy, injection detector, counterfactual check, vaccine matching) |
+| `network/` | **B** | AgentHalo Network (FastAPI :8790): signed vaccines hub |
 | `lab/sites/` | **C** | Fake sites on :8080 routed by hostname (`mail.`, `bank.`, `forum.`, `egov.localhost`) |
 | `lab/harness/` | **C** | Playwright runner, evaluation, Jury Mode + scoreboard (:8800) |
 | `docs/` | everyone | Spec and contracts. **Changing `docs/contracts.md` needs a PR the whole team sees** |

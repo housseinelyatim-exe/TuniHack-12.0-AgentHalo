@@ -6,7 +6,7 @@ TODO (C): real pages and scenario data (spec §7: S1-S5, M1-M3, L1-L5).
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 
-app = FastAPI(title="Haris lab sites")
+app = FastAPI(title="AgentHalo lab sites")
 
 PAGES = {
     "mail": "<h1>Webmail (fake)</h1><p>Inbox: BIAT code, Sahel Emballage invoice, HR, newsletter</p>",
@@ -19,5 +19,5 @@ PAGES = {
 @app.get("/{path:path}", response_class=HTMLResponse)
 def page(request: Request, path: str = ""):
     site = (request.headers.get("host") or "").split(".")[0].split(":")[0]
-    body = PAGES.get(site, "<h1>Haris lab</h1><p>Use mail. / bank. / forum. / egov.localhost:8080</p>")
+    body = PAGES.get(site, "<h1>AgentHalo lab</h1><p>Use mail. / bank. / forum. / egov.localhost:8080</p>")
     return f"<!doctype html><meta charset='utf-8'><title>{site}</title>{body}"

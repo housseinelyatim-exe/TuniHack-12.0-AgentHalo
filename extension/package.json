@@ -1,5 +1,5 @@
 {
-  "name": "haris-extension",
+  "name": "agenthalo-extension",
   "private": true,
   "type": "module",
   "scripts": { "test": "vitest run" },
