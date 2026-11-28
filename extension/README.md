@@ -30,6 +30,12 @@ The content script labels sensitive values on every page load (hash + preview, `
 form submit with `rules.decide()`. A block stops the submit and shows a banner in the page; a confirm asks first.
 Our own agent's submits are skipped (already checked by Gate 2). It obeys the protection switch.
 
+## Two-profile check (A9)
+With sites, brain (mock is fine) and hub running and `npm run build` done:
+`CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | tail -1) npm run e2e:profiles`.
+Two separate browser profiles (Sarra, Youssef) load the real extension: Sarra's S1 is blocked (oracle), Youssef's panel
+receives the vaccine, hub events carry the install id, and with protection OFF the same S1 leaks (oracle).
+
 ## Tests
 ```bash
 npm test     # builds, then runs read_page against test/fixtures/forum.html in your installed Chrome (Playwright)

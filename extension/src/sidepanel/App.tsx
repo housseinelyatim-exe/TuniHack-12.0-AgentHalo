@@ -150,6 +150,7 @@ export function App() {
             onChange={(e) => { localStorage.setItem("install", e.target.value); setMe(e.target.value); }}>
             {world.users.map((u) => <option key={u.install} value={u.install}>{u.name.split(" ")[0]}</option>)}
           </select>
+          <span className="agent-state">Agent: {status === "open" ? "connected" : status === "connecting" ? "connecting" : "offline"}</span>
           <input className="agent-url mono" key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} title="Agent WebSocket URL (Enter to switch)" />
         </div>

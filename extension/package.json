@@ -7,6 +7,7 @@
     "dev": "vite build --watch",
     "mock-agent": "node mock/agent.mjs",
     "mcp": "node mcp/server.mjs",
+    "e2e:profiles": "node test/e2e/two-profiles.mjs",
     "test": "npm run build && vitest run"
   },
   "dependencies": {
