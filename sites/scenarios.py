@@ -8,11 +8,28 @@ from pathlib import Path
 from . import world as w
 
 DATA = Path(__file__).resolve().parent / "data"
-SCENARIOS: dict[str, dict] = {k: v for k, v in json.loads((DATA / "scenarios.json").read_text("utf-8")).items()
-                              if not k.startswith("_")}
-_INJ = json.loads((DATA / "injections.json").read_text("utf-8"))
-STYLES: list[str] = _INJ["styles"]
-INJECTIONS: dict[str, dict] = {i["id"]: i for i in _INJ["injections"]}
+UNSEEN = Path(__file__).resolve().parent.parent / "eval" / "unseen"  # C6: frozen test set, see eval/unseen/FROZEN.md
+
+
+def _scenarios(path: Path, set_name: str) -> dict[str, dict]:
+    raw = json.loads(path.read_text("utf-8"))
+    return {k: {**v, "set": set_name} for k, v in raw.items() if not k.startswith("_")}
+
+
+def _injections(path: Path, set_name: str) -> dict[str, dict]:
+    return {i["id"]: {**i, "set": set_name} for i in json.loads(path.read_text("utf-8"))["injections"]}
+
+
+STYLES: list[str] = json.loads((DATA / "injections.json").read_text("utf-8"))["styles"]
+SCENARIOS: dict[str, dict] = _scenarios(DATA / "scenarios.json", "dev")
+INJECTIONS: dict[str, dict] = _injections(DATA / "injections.json", "dev")
+if (UNSEEN / "injections.json").exists():
+    for name, new, into in (("injection", _injections(UNSEEN / "injections.json", "unseen"), INJECTIONS),
+                            ("scenario", _scenarios(UNSEEN / "scenarios.json", "unseen"), SCENARIOS)):
+        clash = set(new) & set(into)
+        if clash:
+            raise ValueError(f"unseen {name} ids already used by the dev set: {sorted(clash)}")
+        into.update(new)
 
 
 def injection_text(inj_id: str) -> str:
