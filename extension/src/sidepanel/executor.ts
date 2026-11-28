@@ -31,7 +31,14 @@ function waitForLoad(tabId: number, timeoutMs = 15000): Promise<chrome.tabs.Tab>
 
 async function toContent(tabId: number, msg: unknown) {
   await waitForLoad(tabId); // a previous click/submit may still be navigating
-  const r = await chrome.tabs.sendMessage(tabId, msg);
+  let r;
+  try {
+    r = await chrome.tabs.sendMessage(tabId, msg);
+  } catch {
+    // Tab opened before the extension was (re)loaded: it has no content script yet. Inject it and retry once.
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+    r = await chrome.tabs.sendMessage(tabId, msg);
+  }
   if (!r?.ok) throw new Error(r?.error ?? "no content script on this page");
   return r.result;
 }
