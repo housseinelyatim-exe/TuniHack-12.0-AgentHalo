@@ -4,7 +4,10 @@ import { prepareAction } from "./actions";
 
 export { readPage, prepareAction }; // exposed as `agenthaloContent.*` for the Playwright tests
 
-if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+const g = globalThis as { __agenthaloLoaded?: boolean };
+// Guard: the side panel may inject this script into a tab that already has it.
+if (typeof chrome !== "undefined" && chrome.runtime?.onMessage && !g.__agenthaloLoaded) {
+  g.__agenthaloLoaded = true;
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.kind === "agenthalo:read_page") sendResponse({ ok: true, result: readPage() });
     if (msg?.kind === "agenthalo:action") {
