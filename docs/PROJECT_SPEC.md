@@ -6,6 +6,8 @@
 
 ---
 
+> 🏗️ **Architecture and task split: follow `docs/ARCHITECTURE.md`** (adopted 28/11 17:30). It replaces §5.1 (repo layout) and §11 (roles, timeline) of this spec: the agent loop runs in B's Python brain and drives the extension over a WebSocket; label extraction lives in C's `rules/`; the sites expose a ground-truth oracle. New timeline: contracts 18:15 · first plug-in 19:30 · end-to-end 🚦 21:00 · vaccines 00:30 · evidence 02:00 · freeze 🧊 03:00 · submit 09:30.
+
 ## 0. TL;DR
 - **What:** **AgentHalo** (a guardian-angel halo over your AI agent) protects people and companies when an **AI agent acts in their browser**. **No AI agent can move your money or your secrets without you.**
 - **One rule behind everything: _trust follows origin_.** AgentHalo remembers **where everything came from**: every **instruction** the AI receives (from the user, or from a web page?) and every **value** it uses (this code, this IBAN, this CIN: from which site, which e-mail, or nowhere?). Then it lets the AI act on your money and secrets **only with what comes from a source you trust**.

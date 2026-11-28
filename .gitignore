@@ -4,5 +4,6 @@ __pycache__/
 .venv/
 node_modules/
 dist/
-lab/harness/results/
+harness/results/
+rules/node_modules/
 .DS_Store

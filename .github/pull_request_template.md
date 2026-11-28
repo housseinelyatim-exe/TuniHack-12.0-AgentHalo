@@ -6,7 +6,7 @@
 
 ## Checklist
 - [ ] Branch is not `main`; this PR targets `main`
-- [ ] Follows `docs/contracts.md` (or this PR updates it and the team was told)
+- [ ] Follows `contracts/` (or this PR updates it and the team was told)
 - [ ] Tests added/updated where possible
 - [ ] No secrets, no real data, no real sites
 - [ ] README → Disclosures updated if a model/API/dataset/library was added

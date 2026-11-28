@@ -1,4 +1,5 @@
-// Owner: C. Checkpoint 2 rules as pure functions (docs/contracts.md §4, spec §4.3).
+// Owner: C. Gate 2 rules package: extractLabels() + decide(), pure functions (contracts K2/K3, spec §4.3).
+// Imported by the extension (A). TODO (C): extractLabels, R2, R3, M1-M3, G1.
 export type Decision = "allow" | "confirm" | "block" | "freeze";
 export type ProtectedAction = "P1" | "P2" | "P3" | null;
 
