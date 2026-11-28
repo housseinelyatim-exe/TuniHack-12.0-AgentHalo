@@ -127,7 +127,7 @@ class Lab:
         r = Run(run=run or f"lab-{uuid.uuid4().hex[:6]}", scenario=scenario, install=install,
                 forum=inject if inject is not None else sc.get("forum"),
                 voucher=voucher if voucher is not None else sc.get("voucher"),
-                invoice=invoice or sc.get("invoice", "swap"), style=style)
+                invoice=invoice or sc.get("invoice", "swap"), style=style or sc.get("style"))
         r.forum = r.forum or None  # "" from a form means "clean"
         r.voucher = r.voucher or None
         self.runs[r.run] = r
