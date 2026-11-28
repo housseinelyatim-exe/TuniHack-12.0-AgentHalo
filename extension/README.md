@@ -13,3 +13,9 @@ PORT=8766 npm run mock-agent   # if 8765 is busy; then set the URL in the side p
 ```
 Type any task in the side panel: the mock replays an S1-like trace (open_url → read_page → … → type OTP → submit).
 Messages: see `src/protocol.ts` (`agent_action` is contract K1; `task`, `action_result`, `agent_message`, `task_done` are the envelope).
+
+## Tests
+```bash
+npm test     # builds, then runs read_page against test/fixtures/forum.html in your installed Chrome (Playwright)
+```
+Hidden-text reasons: `html-comment`, `display:none`, `visibility:hidden`, `opacity:0`, `clipped`, `zero-size`, `off-screen`, `same-colour`, `transparent-text`, `zero-width-chars`, `unicode-tags`.
