@@ -5,17 +5,17 @@ import type { DecideOutput } from "../../../contracts/types";
 import { connectAgent, type Status } from "./agentSocket";
 import { execute, gate2 } from "./executor";
 import { DecisionCard } from "./Decision";
+import { HaloMark, haloLabel, type HaloState } from "./HaloMark";
 
 type Step =
-  | { kind: "user" | "agent" | "action" | "result" | "done"; text: string }
+  | { kind: "user" | "agent" | "note" | "done"; text: string }
+  | { kind: "action"; id: string; text: string; status: "running" | "ok" | "error"; error?: string }
   | { kind: "decision"; action: AgentAction; d: DecideOutput };
 interface Pending { action: AgentAction; d: DecideOutput; resolve: (yes: boolean) => void }
 
-function describe(m: FromBrain): string {
-  if (m.type === "agent_message") return m.text;
-  if (m.type === "task_done") return m.summary ?? "Task finished";
-  const { url, text, elementId } = m.args;
-  return `${m.tool}${url ? ` ${url}` : ""}${elementId !== undefined ? ` #${elementId}` : ""}${text ? ` "${text}"` : ""}`;
+function describe(a: AgentAction): string {
+  const { url, text, elementId } = a.args;
+  return `${a.tool}${url ? ` ${url}` : ""}${elementId !== undefined ? ` #${elementId}` : ""}${text ? ` "${text}"` : ""}`;
 }
 
 export function App() {
@@ -26,31 +26,40 @@ export function App() {
   const [protection, setProtection] = useState(() => localStorage.getItem("protection") !== "off");
   const [pending, setPending] = useState<Pending | null>(null);
   const [frozen, setFrozen] = useState<{ action: AgentAction; d: DecideOutput } | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const sock = useRef<ReturnType<typeof connectAgent> | null>(null);
   const enforce = useRef(protection);
+  const feed = useRef<HTMLDivElement>(null);
   const add = (s: Step) => setSteps((prev) => [...prev, s]);
+  const finish = (id: string, ok: boolean, error?: string) => setSteps((prev) =>
+    prev.map((s) => (s.kind === "action" && s.id === id ? { ...s, status: ok ? "ok" : "error", error } : s)));
 
   useEffect(() => { enforce.current = protection; localStorage.setItem("protection", protection ? "on" : "off"); }, [protection]);
+  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [steps, pending]);
 
   useEffect(() => {
     localStorage.setItem("agentUrl", url);
-    const s = connectAgent(url, async (m) => {
+    const s = connectAgent(url, async (m: FromBrain) => {
       if (m.type === "agent_action") {
-        add({ kind: "action", text: describe(m) });
+        add({ kind: "action", id: m.id, text: describe(m), status: "running" });
         const r = await execute(m, {
           enforce: enforce.current,
           onDecision: (action, d) => {
-            if (d.decision === "confirm") return; // shown as the dialog, then logged
+            if (d.decision === "confirm") return; // shown as the pinned dialog, then logged
             add({ kind: "decision", action, d });
+            if (d.decision === "block") setBlocked(true);
             if (d.decision === "freeze") setFrozen({ action, d });
           },
-          onDecoy: (origin) => add({ kind: "result", text: `🪤 decoy code planted in the agent's view of ${origin} (not on your screen)` }),
+          onDecoy: (origin) => add({ kind: "note", text: `Decoy code added to what the agent reads on ${origin}. It is not on your screen.` }),
           askUser: (action, d) => new Promise<boolean>((resolve) => setPending({ action, d, resolve })),
         });
-        add({ kind: "result", text: r.ok ? "ok" : `error: ${r.error}` });
+        const short = r.decision ? r.decision.decision === "freeze" ? "Agent frozen, see below" : "Stopped, see below" : r.error;
+        finish(m.id, r.ok, r.ok ? undefined : short);
         s.send(r);
+      } else if (m.type === "agent_message") {
+        add({ kind: "agent", text: m.text });
       } else {
-        add({ kind: m.type === "task_done" ? "done" : "agent", text: describe(m) });
+        add({ kind: "done", text: m.summary ?? "Task finished" });
       }
     }, setStatus);
     sock.current = s;
@@ -61,7 +70,7 @@ export function App() {
     const t = task.trim();
     if (!t || status !== "open") return;
     gate2.startTask(t);
-    setFrozen(null);
+    setFrozen(null); setBlocked(false);
     add({ kind: "user", text: t });
     sock.current?.send({ type: "task", task: t, install: "sarra", protection: protection ? "both" : "off" });
     setTask("");
@@ -73,34 +82,58 @@ export function App() {
     setPending(null);
   };
 
+  const halo: HaloState = !protection ? "off" : frozen ? "frozen" : pending ? "confirm" : blocked ? "blocked" : "protected";
+  const STATE_DOT: Record<HaloState, string> = { protected: "var(--ok)", confirm: "var(--warn)", blocked: "var(--bad)", frozen: "var(--frozen)", off: "var(--muted)" };
+  const conn = status === "open" ? STATE_DOT[halo] : status === "connecting" ? "var(--warn)" : "var(--bad)";
+
   return (
-    <div style={{ fontFamily: "system-ui", margin: 12, fontSize: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h2 style={{ margin: "0 0 4px" }}>🛡️ AgentHalo</h2>
-        <label style={{ fontSize: 12, fontWeight: 700, color: protection ? "#047857" : "#b91c1c" }}>
-          <input type="checkbox" checked={protection} onChange={(e) => setProtection(e.target.checked)} />
-          Protection {protection ? "ON" : "OFF"}
-        </label>
+    <div className="app">
+      <header className="header">
+        <div className="brand">
+          <HaloMark state={halo} size={26} />
+          <div className="wordmark">AgentHalo</div>
+          <div className="status"><span className="dot" style={{ background: conn, color: conn }} />{status === "open" ? haloLabel(halo).label : "Agent offline"}</div>
+        </div>
+        <div className="row">
+          <button className="toggle" role="switch" aria-checked={protection} onClick={() => setProtection(!protection)}
+            title="When on, every code, identity value and payment is checked before the agent can use it">
+            <span className="switch"><i /></span>Protection {protection ? "on" : "off"}
+          </button>
+          <input className="agent-url mono" key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} title="Agent WebSocket URL (Enter to switch)" />
+        </div>
+      </header>
+
+      {(pending || frozen) && (
+        <div className="pinned">
+          {pending && <DecisionCard action={pending.action} d={pending.d} onYes={() => answer(true)} onNo={() => answer(false)} />}
+          {frozen && <DecisionCard action={frozen.action} d={frozen.d} onUnfreeze={() => { gate2.unfreeze(); setFrozen(null); }} />}
+        </div>
+      )}
+
+      <div className="feed" ref={feed}>
+        {steps.length === 0 && <div className="empty">Give the agent a task.<br />Codes, identity data and payments are checked first.</div>}
+        {steps.map((s, i) => {
+          switch (s.kind) {
+            case "user": return <div key={i} className="task"><small>Task</small>{s.text}</div>;
+            case "agent": return <div key={i} className="say">{s.text}</div>;
+            case "note": return <div key={i} className="note">{s.text}</div>;
+            case "done": return <div key={i} className="end">{s.text}</div>;
+            case "decision": return <DecisionCard key={i} action={s.action} d={s.d} />;
+            case "action": return (
+              <div key={i} className={`step mono ${s.status}`}>
+                <span className="mark">{s.status === "ok" ? "✓" : s.status === "error" ? "×" : "·"}</span>
+                <span>{s.text}{s.error && <span className="err">{s.error}</span>}</span>
+              </div>
+            );
+          }
+        })}
       </div>
-      <div style={{ color: status === "open" ? "green" : "#b45309", fontSize: 12 }}>
-        Agent: {status === "open" ? "connected" : status === "connecting" ? "connecting…" : "disconnected (retrying)"}
-      </div>
-      <input key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        title="Agent WebSocket URL (press Enter to switch)" style={{ width: "100%", fontSize: 11, marginTop: 4 }} />
-      {pending && <DecisionCard action={pending.action} d={pending.d} onYes={() => answer(true)} onNo={() => answer(false)} />}
-      {frozen && <DecisionCard action={frozen.action} d={frozen.d} onUnfreeze={() => { gate2.unfreeze(); setFrozen(null); }} />}
-      <ol style={{ paddingLeft: 18 }}>
-        {steps.map((s, i) => s.kind === "decision"
-          ? <li key={i} style={{ listStyle: "none" }}><DecisionCard action={s.action} d={s.d} /></li>
-          : <li key={i} style={{ margin: "4px 0", color: s.kind === "user" ? "#1d4ed8" : s.kind === "result" ? "#6b7280" : undefined }}>
-              <b>{s.kind}</b> {s.text}
-            </li>)}
-      </ol>
-      <div style={{ display: "flex", gap: 6 }}>
+
+      <div className="composer">
         <input value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-          placeholder="Give the agent a task…" style={{ flex: 1, padding: 6 }} />
-        <button onClick={send} disabled={status !== "open"}>Send</button>
+          placeholder={status === "open" ? "Give the agent a task" : "Waiting for the agent"} />
+        <button onClick={send} disabled={status !== "open" || !task.trim()}>Send</button>
       </div>
     </div>
   );
