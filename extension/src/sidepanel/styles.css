@@ -88,3 +88,9 @@ button { cursor: pointer; }
 .flowmap .node text { fill: var(--ink); font-size: 12px; font-weight: 700; font-family: inherit; }
 .flowmap .edge-label { font-size: 11px; font-weight: 700; font-family: inherit; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 .flowmap-legend { display: flex; gap: 14px; font-size: 11px; margin-top: 2px; }
+.vaccine-banner { margin: 4px 0 0; padding: 3px 8px; border: 1px solid var(--green); color: var(--green); font-size: 12px;
+  animation: vaccine-in 2.4s ease-out; }
+.flowmap .pulse { fill: none; stroke: var(--green); stroke-width: 2; transform-box: fill-box; transform-origin: center;
+  animation: vaccine-pulse 1.2s ease-out 3; opacity: 0; }
+@keyframes vaccine-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes vaccine-in { 0%, 30% { background: var(--green-dim); } 100% { background: transparent; } }
