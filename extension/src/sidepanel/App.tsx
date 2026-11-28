@@ -92,7 +92,7 @@ export function App() {
         <div className="brand">
           <HaloMark state={halo} size={26} />
           <div className="wordmark">AgentHalo</div>
-          <div className="status"><span className="dot" style={{ background: conn }} />{status === "open" ? haloLabel(halo).label : "Agent offline"}</div>
+          <div className="status"><span className="dot" style={{ background: conn, color: conn }} />{status === "open" ? haloLabel(halo).label : "Agent offline"}</div>
         </div>
         <div className="row">
           <button className="toggle" role="switch" aria-checked={protection} onClick={() => setProtection(!protection)}
