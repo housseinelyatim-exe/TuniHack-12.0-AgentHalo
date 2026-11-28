@@ -27,7 +27,7 @@ Read this file fully before doing anything. Full spec: `docs/PROJECT_SPEC.md`. I
 **AgentHalo (a guardian-angel halo over your AI agent) is one guardian for AI agents in the browser. Rule: _trust follows origin_.** The **Origin Engine** records where every **instruction** the AI receives and every **value** it uses (codes, passwords, CIN, RIB/IBAN, amounts) came from. **Checkpoint 1 (Reading, `core/`)** stops instructions coming from web pages; **Checkpoint 2 (Acting, `extension/`)** lets the AI do the 3 protected actions only with values from trusted origins:
 - **P1** entering a secret (OTP, password) · **P2** sending identity data (CIN, RIB, CNSS) · **P3** paying / changing a beneficiary.
 
-**Shared memory (`network/`)** shares signed "vaccines" between AgentHalo installs (herd immunity). **Jury Mode (`lab/harness/`)** lets judges attack it live.
+**Shared memory (`network/`)** shares signed "vaccines" between AgentHalo installs (herd immunity).
 
 ## Scope (don't drift)
 - Protect **only P1, P2, P3**. Reading, searching and browsing are never blocked.
@@ -44,7 +44,7 @@ Read this file fully before doing anything. Full spec: `docs/PROJECT_SPEC.md`. I
 | `core/` | **B** | AgentHalo Core (FastAPI :8765): Origin Engine service + Checkpoint 1 (OpenAI-compatible proxy, injection detector, counterfactual check, vaccine matching) |
 | `network/` | **B** | AgentHalo Network (FastAPI :8790): signed vaccines hub |
 | `lab/sites/` | **C** | Fake sites on :8080 routed by hostname (`mail.`, `bank.`, `forum.`, `egov.localhost`) |
-| `lab/harness/` | **C** | Playwright runner, evaluation, Jury Mode + scoreboard (:8800) |
+| `lab/harness/` | **C** | Playwright runner, evaluation, results tables |
 | `docs/` | everyone | Spec and contracts. **Changing `docs/contracts.md` needs a PR the whole team sees** |
 
 ## Stack
@@ -56,7 +56,7 @@ Read this file fully before doing anything. Full spec: `docs/PROJECT_SPEC.md`. I
 ## Run
 ```bash
 cp .env.example .env    # add your keys
-./start.sh              # sites :8080 · core :8765 · network :8790 · harness :8800
+./start.sh              # sites :8080 · core :8765 · network :8790
 # Chrome → chrome://extensions → Developer mode → Load unpacked → extension/dist
 ```
 
@@ -76,4 +76,4 @@ cp .env.example .env    # add your keys
 - [ ] No Claude co-author/contributor lines anywhere
 
 ## Timeline (28→29/11)
-17:00 skeletons · **20:00 end-to-end 🚦** (L1 works, S1 hijack OFF, blocked ON) + test set frozen · 00:00 S2–S5, M1–M3, vaccines · 02:00 Jury Mode · **03:00 feature freeze 🧊** · 08:00 report + README · **09:30 submit**
+17:00 skeletons · **20:00 end-to-end 🚦** (L1 works, S1 hijack OFF, blocked ON) + test set frozen · 00:00 S2–S5, M1–M3, vaccines · 02:00 full eval on the unseen set · **03:00 feature freeze 🧊** · 08:00 report + README · **09:30 submit**

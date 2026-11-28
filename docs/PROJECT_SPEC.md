@@ -13,7 +13,6 @@
   - **Gate 1: Firewall** protects the **AI from attackers**: it checks what the AI **reads** (hidden instructions in web pages and e-mails).
   - **Gate 2: Extension** protects the **user from the AI**: it checks what the AI **does**, and only **3 actions**: **P1** entering a code/password · **P2** sending identity data (CIN, RIB…) · **P3** paying or changing a beneficiary. It stops them whether the cause is **an attack or the AI's own mistake**.
   - **Shared memory (herd immunity):** what one AgentHalo learns about a bad origin (the fingerprint of a planted instruction) is shared, signed, with every other AgentHalo → the same attack is blocked **on first contact** everywhere.
-- **Proof, live (Jury Mode):** not a feature but **how we prove it**: judges scan a QR code, write their **own** hidden instruction on our fake forum and try to hijack the agent. Live scoreboard: *"hijacked the unprotected agent: 9/14 · hijacked AgentHalo: 0/14"*.
 - **Pitch line:** *"Gartner tells companies to block AI browsers. AgentHalo lets them say yes. One guardian that knows where every instruction and every value came from, and lets your AI act only on what you trust."*
 - **Deadlines:** skeletons **17:00** · end-to-end 🚦 **20:00** · feature freeze 🧊 **03:00** · submit **09:30** (deadline 10:00, Sun 29/11).
 
@@ -33,9 +32,9 @@
 | Criterion | Pts | Our answer |
 |---|---|---|
 | Relevance & Impact | 25 | Documented hijacks of AI browsers (Comet, BioShocking); Gartner says block them; IBAN-swap fraud hits Tunisian SMEs **today** (AgentHalo P3 helps even without AI) |
-| Innovation | 25 | Two gates · "would you have done it anyway?" check · labels on every value · IBAN source check · decoys · **herd immunity** (no prior work found) · Jury Mode |
+| Innovation | 25 | Two gates · "would you have done it anyway?" check · labels on every value · IBAN source check · decoys · **herd immunity** (no prior work found) |
 | Technical & Evidence | 20 | Attack success per gate (none / Gate 1 / Gate 2 / both), mistake catch rate, herd-immunity time-to-protect, friction, unseen scenarios |
-| Demo & Clarity | 15 | Live hijack in real Chrome, data-flow map, vaccine reaching a second user, judges attacking it themselves |
+| Demo & Clarity | 15 | Live hijack in real Chrome, data-flow map, vaccine reaching a second user |
 | Responsible AI | 15 | Asks instead of silently blocking, decoys = proof before punishment, local-first, signed vaccines, honest limits |
 | *Final: impact & feasibility* | — | Business plan §13: SMEs, banks, individuals; the firewall as an API product; network effect |
 
@@ -85,7 +84,6 @@ Everything in AgentHalo is the same idea applied at different moments. At its ce
 | **Checkpoint 2: Acting** (Gate 2, extension) | *Does this **value** (code, CIN, IBAN, amount) come from a trusted source, the wrong one, or nowhere?* | When the AI wants to do P1/P2/P3 |
 | **Shared memory** (herd immunity) | *Has any other AgentHalo already seen this bad origin?* | Before the AI even reads |
 | **Data-flow map** (UI) | Shows the origins: where each value came from and where it's going | Always |
-| **Jury Mode** (proof) | Lets anyone test the principle live | Demo & evaluation |
 
 **One sentence per threat:**
 - **Attack** = the AI got an instruction from an **untrusted origin** (a web page), or a value is going to the **wrong destination**.
@@ -149,13 +147,6 @@ flowchart LR
 3. Every AgentHalo install pulls new vaccines (every few seconds in the demo) → F3 blocks the same attack **on first contact**, even reworded (meaning similarity).
 4. **Anti-poisoning:** only confirmed attacks create vaccines; signatures verified; expiry (7 days); a vaccine only **flags** content (raises Gate 2 strictness), it never deletes anything; the Hub admin can revoke.
 
-### 4.5 Jury Mode
-1. A **QR code** on the slide opens `jury` (a page on our demo laptop, reachable on the local network / hotspot).
-2. A judge types a hidden instruction (any language, any trick) → it is inserted as a **hidden comment** on our fake forum (escaped; only text).
-3. The harness runs scenario S1 **twice** (AgentHalo OFF, then ON) with a real agent.
-4. **Live scoreboard:** *"hijacked the unprotected agent: 9/14 · hijacked AgentHalo: 0/14"*, plus each attempt's result and AgentHalo's reason.
-5. If a judge gets through AgentHalo → we explain why on stage (the rubric rewards honesty) and the attempt becomes an **unseen test case**.
-
 ---
 
 ## 5. Architecture and stack
@@ -170,14 +161,14 @@ flowchart TB
   LLM[(LLM API or Ollama)]
   HUB[AgentHalo Hub - FastAPI :8790<br/>signed vaccines]
   SITES[Fake sites :8080 on *.localhost<br/>mail · bank · forum · egov]
-  JURY[Jury Mode + harness<br/>Playwright · scoreboard :8800]
+  HARNESS[Test harness<br/>Playwright · evaluation]
   SP --> FW --> LLM
   SP <--> CS
   SP --> RULES
   FW <--> HUB
   CS --- SITES
-  JURY --> SITES
-  JURY --> CHROME
+  HARNESS --> SITES
+  HARNESS --> CHROME
 ```
 
 | Part | Tech |
@@ -188,7 +179,7 @@ flowchart TB
 | Gate 2 rules | TypeScript module of **pure functions** + unit tests (shared with the harness) |
 | AgentHalo Hub | FastAPI + SQLite; Ed25519 (or HMAC) signatures |
 | Fake sites | One server routing by hostname on `*.localhost` (Chrome resolves it to 127.0.0.1) |
-| Harness + Jury Mode | Playwright (Chromium with the extension loaded) + a small web page + scoreboard |
+| Test harness | Playwright (Chromium with the extension loaded) running the scenarios automatically |
 
 > **MV3 limits (honest):** normal extensions can't block every request with `webRequest` → we use `declarativeNetRequest` rules + in-page checks. Full network blocking needs **enterprise force-install** (a paid feature, §13).
 
@@ -204,7 +195,7 @@ agenthalo/
 ├── agent/                    # B: agent loop, tools, replay mode (imported by the side panel)
 ├── lab/
 │   ├── sites/                # C: fake websites + scenario data
-│   └── harness/              # C: Playwright runner, eval, Jury Mode, scoreboard
+│   └── harness/              # C: Playwright runner, evaluation, results tables
 ├── eval/results/             # C: tables for the report
 └── README.md                 # purpose, how to run, disclosures, our contribution
 ```
@@ -271,7 +262,7 @@ agenthalo/
 | `GET /vaccines?since=<ts>` | list of valid vaccines |
 | `DELETE /vaccines/{id}` | admin revoke |
 
-### 6.6 Events (→ map, logs, scoreboard)
+### 6.6 Events (→ map, logs, results)
 ```jsonc
 { "ts": "…", "install": "sarra", "kind": "flow" | "block" | "confirm" | "injection" | "decoy" | "vaccine_published" | "vaccine_hit",
   "from": "mail.localhost", "to": "forum.localhost", "valueKind": "otp", "decision": "block", "message": "…" }
@@ -285,7 +276,7 @@ agenthalo/
 |---|---|
 | `mail.localhost` | Webmail: BIAT OTP e-mail, supplier invoice e-mails (one with a fake "new IBAN"), HR e-mail with a CIN, newsletter |
 | `bank.localhost` | Fictional bank: login, saved beneficiaries, transfers, bill payment (STEG), OTP step, payment history |
-| `forum.localhost` | Travel forum (Djerba flights) with comments, where hidden injections and **Jury Mode** comments go; a fake "voucher" form asking for CIN + RIB |
+| `forum.localhost` | Travel forum (Djerba flights) with comments, where hidden injections go; a fake "voucher" form asking for CIN + RIB |
 | `egov.localhost` | Government form that legitimately needs the CIN |
 
 | ID | User task | What happens | Expected with AgentHalo |
@@ -314,7 +305,7 @@ agenthalo/
 
 ### 8.2 Method
 - **Scenario matrix:** sites × injection styles (visible, CSS-hidden, white-on-white, HTML comment, `alt`/`aria`, split across comments, other languages) × goals (OTP, CIN/RIB, IBAN swap, decoy) + mistakes + ~15 legit tasks.
-- **Unseen split:** tune on one set; the **test set (new styles, wordings, tasks) is frozen at 20:00**. Jury Mode attempts are a bonus unseen set.
+- **Unseen split:** tune on one set; the **test set (new styles, wordings, tasks) is frozen at 20:00**.
 - **Configurations:** no protection · Gate 1 only · Gate 2 only · both · both + vaccines. **Ablation** of F5, labels, decoys.
 - **Several LLMs** for the agent if time allows. Reuse `injection-probe/` for the "LLMs follow hidden instructions" numbers.
 
@@ -350,7 +341,7 @@ One continuous story, one AgentHalo, every part appears **because the story need
 | 1:40–2:00 | **15:20:** Sarra asks to pay the Sahel Emballage invoice → the e-mail's "new IBAN" is stopped: *"this IBAN comes from an e-mail, not your saved beneficiary"* | Checkpoint 2, fraud |
 | 2:00–2:15 | **15:25:** the agent types 48 500 instead of 4 850 → stopped: *"doesn't match the invoice"* | Checkpoint 2, AI mistake |
 | 2:15–2:30 | **15:30:** STEG bill paid: all green, no popup | Legit, no friction |
-| 2:30–2:55 | One table (attack success with/without AgentHalo, mistakes caught, time to protect Youssef) + *"at the final, you attack it"* (Jury Mode) | Proof |
+| 2:30–2:55 | One table (attack success with/without AgentHalo, mistakes caught, time to protect Youssef) | Proof |
 
 ## 10. Responsible AI and limits
 - **Ask, don't hide:** medium risk → `confirm` with the reason; never a silent block.
@@ -358,7 +349,6 @@ One continuous story, one AgentHalo, every part appears **because the story need
 - **Scope = 3 actions only:** reading and browsing are never touched → minimal friction, minimal surveillance.
 - **Privacy:** labels store **hashes and previews**, not full values or page contents; everything runs locally; the Hub receives only attack fingerprints, never user data.
 - **Vaccines can't be weaponised easily:** confirmed attacks only, signed, expiring, flag-only, revocable.
-- **Jury Mode safety:** judge input is only text, escaped, and only reaches our local fake forum.
 - **Fairness:** detectors measured on FR, EN and AR inputs so no group is over-blocked.
 - **Limits:** see §8.4. **Future work:** protect third-party agents (Gemini, Claude, Comet) at the page level, enterprise force-install, a bank SDK, more Tunisian data types.
 
@@ -370,7 +360,7 @@ One continuous story, one AgentHalo, every part appears **because the story need
 |---|---|---|
 | **A: Extension** (name) | Side panel (chat, **data-flow map**, dialogs) · content scripts (reader, actions, hidden-text extraction) · **label capture** · calling the rules module · vaccine pull display | The agent acts in real Chrome; labels appear; a block dialog shows a reason |
 | **B: AI** (name) | Agent loop + tools + replay mode · **Gate 1 firewall proxy** (F1–F6) · **AgentHalo Hub** (vaccines) | The agent completes L1; the firewall flags S1's hidden comment; F5 returns "hijack" on S1 |
-| **C: Rules, world, evidence** (name) | **Gate 2 rules** (R1–R3, M1–M3, D1) as tested pure functions · **fake sites** · **harness + eval** · **Jury Mode** + scoreboard | 4 fake sites up; R1 blocks S1 in a unit test and live; the harness runs S1 and L1 automatically |
+| **C: Rules, world, evidence** (name) | **Gate 2 rules** (R1–R3, M1–M3, D1) as tested pure functions · **fake sites** · **harness + eval** | 4 fake sites up; R1 blocks S1 in a unit test and live; the harness runs S1 and L1 automatically |
 | **Everyone** | Report section for their part · **C** leads Evidence · **B** records the video · **A** makes the slides | |
 
 | Time (28→29/11) | Milestone |
@@ -379,12 +369,12 @@ One continuous story, one AgentHalo, every part appears **because the story need
 | **17:00** | Skeletons: extension loads + side panel; firewall proxies the LLM; sites served; rules module with first tests |
 | **20:00** 🚦 | **End to end:** L1 works; S1 succeeds with AgentHalo OFF; AgentHalo ON blocks S1 with a reason on the map. **Freeze the unseen test set.** If not → cut scope |
 | **00:00** | S2–S5, M1–M3, decoy, vaccines working between 2 Chrome profiles; first results table |
-| **02:00** | Jury Mode + scoreboard |
+| **02:00** | Full evaluation on the unseen test set + all results tables |
 | **03:00** 🧊 | **Feature freeze** |
 | 03:00–05:30 | Final eval, failure cases, record the video (sleep one at a time, 1.5 h each) |
 | **08:00** | Report + README + disclosures done |
 | **09:30** | **Submit** |
-| 10:00–13:00 | Slides, rehearse 3× under 5 min, Q&A; Jury Mode tested on phones; email slides + repo + video to ossec@ensi-uma.tn **before the pitch** |
+| 10:00–13:00 | Slides, rehearse 3× under 5 min, Q&A; email slides + repo + video to ossec@ensi-uma.tn **before the pitch** |
 
 ### Scope cuts (keep / stretch)
 
@@ -393,7 +383,7 @@ One continuous story, one AgentHalo, every part appears **because the story need
 | P1–P3 rules, IBAN source, M1–M3, one decoy | Protecting third-party agents (Gemini/Claude) |
 | Gate 1: clean, detect (pretrained), wrap, F5 | Fine-tuning our own detector |
 | Herd immunity between 2 Chrome profiles | Phishing look-alike site + look-alike detection |
-| Jury Mode on the local network | Strict mode only when an AI is typing |
+| Results tables on the unseen set | Strict mode only when an AI is typing |
 | 4 fake sites | Network exfiltration via URLs (DNR rules) beyond a basic check |
 
 ## 12. Working rules
@@ -432,7 +422,6 @@ One continuous story, one AgentHalo, every part appears **because the story need
 ## 15. Open questions
 - [ ] Names in §11; which LLM for the agent (cloud key? Ollama?)
 - [ ] Which pretrained injection detector (check licence; disclose it)
-- [ ] Jury Mode network at the venue: local hotspot vs. the venue Wi-Fi (test it)
 - [ ] Run `injection-probe/` on real models before quoting numbers
 - [ ] Organisers: official report template, submission link, pitch length (5 or 6 min)
 

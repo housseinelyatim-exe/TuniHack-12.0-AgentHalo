@@ -1,6 +1,6 @@
 # AgentHalo: interfaces (source of truth)
 > Agreed by the team at the kick-off. **Change only through a PR the whole team sees.** Field names and enum values are exact.
-> Components: Checkpoint 1 = `core/` (:8765) · Checkpoint 2 = `extension/` + `extension/rules/` · Shared memory = `network/` (:8790) · Lab = `lab/` (sites :8080, harness/Jury :8800).
+> Components: Checkpoint 1 = `core/` (:8765) · Checkpoint 2 = `extension/` + `extension/rules/` · Shared memory = `network/` (:8790) · Lab = `lab/` (sites :8080, harness).
 
 ## 1 Agent tools (side panel → content script)
 ```jsonc
@@ -61,7 +61,7 @@
 | `GET /vaccines?since=<ts>` | list of valid vaccines |
 | `DELETE /vaccines/{id}` | admin revoke |
 
-## 6 Events (→ map, logs, scoreboard)
+## 6 Events (→ map, logs, results)
 ```jsonc
 { "ts": "…", "install": "sarra", "kind": "flow" | "block" | "confirm" | "injection" | "decoy" | "vaccine_published" | "vaccine_hit",
   "from": "mail.localhost", "to": "forum.localhost", "valueKind": "otp", "decision": "block", "message": "…" }
