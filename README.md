@@ -30,3 +30,4 @@ Never push to `main`. Create a branch `<owner>/<topic>`, push it, and open a pul
 | Library | Playwright, Vitest, `ws` | https://playwright.dev | Extension tests in the installed Chrome; `ws` for the local mock agent (dev only) |
 | Font | JetBrains Mono (SIL Open Font License 1.1) via `@fontsource/jetbrains-mono` | https://www.jetbrains.com/lp/mono/ | Side panel typeface, bundled so it looks the same on every machine |
 | Library | Model Context Protocol TypeScript SDK (`@modelcontextprotocol/sdk`, MIT) + `zod` | https://modelcontextprotocol.io | `extension/mcp/server.mjs`: exposes the extension's browser tools to any MCP agent (e.g. Claude Code) so its actions go through Gate 2 |
+| Library / browser | Playwright for Python + Playwright's Chromium | https://playwright.dev/python | Harness (`harness/`, dependency group `harness`): loads the extension in Chromium and runs every scenario |

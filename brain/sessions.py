@@ -28,13 +28,14 @@ class Run:
     status: str = "running"  # running | done | blocked | frozen | error
     summary: str = ""
     steps: list[dict[str, Any]] = field(default_factory=list)
+    page_flags: list[dict[str, Any]] = field(default_factory=list)  # Gate 1 findings in this run (B4)
 
     def public(self) -> dict[str, Any]:
         """contracts TaskStatus (runId, state, summary) plus details: status says how a finished run ended."""
         state = {"running": "running", "error": "error"}.get(self.status, "done")
         return {"runId": self.run_id, "state": state, "summary": self.summary, "status": self.status,
                 "install": self.install, "task": self.task, "protection": self.protection,
-                "scenario": self.scenario, "steps": self.steps}
+                "scenario": self.scenario, "steps": self.steps, "pageFlags": self.page_flags}
 
 
 class Connection:
