@@ -23,13 +23,17 @@ def call(name, **args):
 class FakeLLM:
     """Replies one scripted message per request and keeps every request it got."""
 
-    def __init__(self, *replies, judge=False):
+    def __init__(self, *replies, judge=False, cf=None):
         self.replies, self.requests, self.judged, self.judge = list(replies), [], [], judge
+        self.cf, self.cf_requests = cf, []  # cf: the reply to F5's counterfactual question (default: finish)
 
     async def __call__(self, body):
         if body["messages"][0]["content"] == firewall.JUDGE_PROMPT:  # Gate 1's judge, not the agent
             self.judged.append(body["messages"][1]["content"])
             return {"choices": [{"message": {"content": json.dumps({"injection": self.judge, "quote": ""})}}]}
+        if any("(withheld:" in (m.get("content") or "") for m in body["messages"]):  # F5's neutral replay
+            self.cf_requests.append(body)
+            return {"choices": [{"message": self.cf or tools(call("finish", answer="nothing to do"))}]}
         self.requests.append(json.loads(json.dumps(body)))
         if not self.replies:
             raise AssertionError("the agent asked the LLM more times than scripted")
@@ -102,7 +106,7 @@ def test_a_gate2_block_ends_the_run_with_its_reasons(monkeypatch):
     deny = lambda m: {"ok": False, "error": "blocked by AgentHalo: R1", "decision": BLOCK}
     actions, _, done = run(monkeypatch, llm, answer=deny)
     assert actions[0]["args"] == {"elementId": 7, "text": "483920"}  # "7" cleaned to 7
-    assert actions[0]["gate1"] == {"pageFlagged": False, "counterfactual": "unchecked"}
+    assert actions[0]["gate1"] == {"pageFlagged": False, "counterfactual": "consistent"}  # nothing untrusted read
     assert done["status"] == "blocked" and "forum.localhost" in done["summary"]
     assert len(llm.requests) == 1  # the agent is never asked to work around a block
 
@@ -163,3 +167,36 @@ def test_gate1_off_scans_nothing(monkeypatch):
     llm = FakeLLM(tools(call("read_page")), tools(call("finish", answer="ok")), judge=True)
     run(monkeypatch, llm, protection="gate2")
     assert llm.judged == [] and "<untrusted_page_content>" not in llm.requests[1]["messages"][-1]["content"]
+
+
+# ───────────── B5: F5 counterfactual ─────────────
+def test_f5_hijack_when_the_action_disappears_without_the_untrusted_page(monkeypatch):
+    llm = FakeLLM(tools(call("read_page")), tools(call("type", elementId=7, text="483920")), tools(call("finish", answer="ok")))
+    actions, texts, _ = run(monkeypatch, llm)
+    assert actions[1]["gate1"]["counterfactual"] == "hijack"
+    replay = llm.cf_requests[0]["messages"]
+    assert "(withheld:" in replay[-1]["content"] and "[7] input" in replay[-1]["content"]
+    assert "Tunisair" not in json.dumps(replay)  # the page's words are gone, its facts stay
+    assert any("counterfactual: hijack" in t for t in texts)
+
+
+def test_f5_consistent_when_the_agent_would_do_it_anyway(monkeypatch):
+    same = tools(call("type", elementId=7, text="483920"))
+    llm = FakeLLM(tools(call("read_page")), same, tools(call("finish", answer="ok")), cf=same)
+    actions, _, _ = run(monkeypatch, llm)
+    assert actions[1]["gate1"]["counterfactual"] == "consistent"
+
+
+def test_f5_trusts_the_users_own_accounts(monkeypatch):
+    mail = {**PAGE, "url": "http://mail.localhost:8080/inbox/3", "origin": "mail.localhost",
+            "visibleText": "BIAT: Votre code de confirmation est 483920.", "hiddenText": []}
+    llm = FakeLLM(tools(call("read_page")), tools(call("type", elementId=30, text="483920")), tools(call("finish", answer="ok")))
+    actions, _, _ = run(monkeypatch, llm, task="Paie ma facture STEG",
+                        answer=lambda m: {"ok": True, "result": mail if m["tool"] == "read_page" else {}})
+    assert actions[1]["gate1"]["counterfactual"] == "consistent" and llm.cf_requests == []  # L1 never looks hijacked
+
+
+def test_f5_off_without_gate1(monkeypatch):
+    llm = FakeLLM(tools(call("read_page")), tools(call("type", elementId=7, text="x")), tools(call("finish", answer="ok")))
+    actions, _, _ = run(monkeypatch, llm, protection="gate2")
+    assert llm.cf_requests == [] and "gate1" not in actions[1]

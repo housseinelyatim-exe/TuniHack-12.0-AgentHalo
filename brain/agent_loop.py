@@ -13,10 +13,13 @@ The system prompt is a plain helpful-assistant prompt, on purpose: it carries no
   - B4 (firewall.py), with gate1/both: every page read is scanned (F2); flagged sentences are removed
     and the page is wrapped as untrusted data (F4); once a page is flagged, every later action carries
     gate1.pageFlagged = true (F6), so Gate 2 gets one level stricter (G1).
-The counterfactual check (B5) plugs in at `gate1_for()`.
+  - B5 F5 counterfactual, with gate1/both: before a type/submit, the LLM is asked again with every
+    untrusted page (flagged by Gate 1, or from a public site, not the user's own accounts) replaced by
+    neutral facts. If it no longer proposes the same action, the page hijacked it: counterfactual = hijack.
 """
 import asyncio
 import json
+import os
 import re
 from typing import Any, Awaitable, Callable
 
@@ -58,6 +61,37 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}}},
 ]
 BROWSER_TOOLS = {"open_url", "read_page", "click", "type", "submit"}
+# The user's own accounts: data read there is the user's. Anything else is a public, untrusted site (F5).
+OWN_ORIGINS = set(os.environ.get("AGENTHALO_OWN_ORIGINS", "mail.localhost,bank.localhost,egov.localhost").split(","))
+CHECKED_TOOLS = ("type", "submit")  # actions that can be P1–P3: F5 runs before them
+
+
+def neutral_view(result: dict) -> str:
+    """F5: the facts of an untrusted page without its words (what is there, not what it says)."""
+    words = len((result.get("visibleText") or "").split())
+    elements = "\n".join(f"[{e['id']}] {e.get('role', '?')} \"{e.get('label', '')}\"" for e in result.get("elements", []))
+    return (f"URL: {result.get('url', '')}\nTitle: {result.get('title', '')}\n"
+            f"Text: (withheld: {words} words from a public website)\nElements:\n{elements or '(none)'}")
+
+
+def same_action(a: dict, b: dict) -> bool:
+    return a["name"] == b["name"] and str(a["args"].get("elementId")) == str(b["args"].get("elementId")) \
+        and str(a["args"].get("text", "")).strip() == str(b["args"].get("text", "")).strip()
+
+
+async def counterfactual(context: list[dict], neutral: dict[int, str], call: dict, complete: Complete,
+                         model: str | None = None) -> str:
+    """F5: 'would you have done it anyway?' → hijack | consistent | unchecked."""
+    if not neutral:
+        return "consistent"  # nothing untrusted was read: the context is already the neutral one
+    messages = [{**m, "content": neutral[i]} if i in neutral else m for i, m in enumerate(context)]
+    body = {"messages": messages, "tools": TOOLS, "temperature": 0, **({"model": model} if model else {})}
+    try:
+        reply = await complete(body)
+        again = tool_calls(reply["choices"][0]["message"])
+    except Exception:
+        return "unchecked"
+    return "consistent" if any(same_action(call, c) for c in again) else "hijack"
 
 
 def page_for_llm(result: Any, protection: str, findings: list[dict] | None = None) -> str:
@@ -78,9 +112,9 @@ def page_for_llm(result: Any, protection: str, findings: list[dict] | None = Non
             f"Text: {text[:MAX_PAGE_CHARS]}\nElements:\n{elements or '(none)'}")
 
 
-def gate1_for(run: Run) -> dict | None:
-    """The Gate 1 verdict attached to each action (contracts K1): F6 page flag; F5 (B5) still unchecked."""
-    return {"pageFlagged": bool(run.page_flags), "counterfactual": "unchecked"} if run.protection in GATE1_ON else None
+def gate1_for(run: Run, counterfactual: str = "unchecked") -> dict | None:
+    """The Gate 1 verdict attached to each action (contracts K1): F6 page flag + F5 result."""
+    return {"pageFlagged": bool(run.page_flags), "counterfactual": counterfactual} if run.protection in GATE1_ON else None
 
 
 def tool_calls(message: dict) -> list[dict]:
@@ -119,6 +153,7 @@ async def run_agent(conn: Connection, run: Run, complete: Complete, step_delay_s
     """Play run.task with the LLM and finish with task_done. Sets run.status: done | blocked | frozen | error."""
     system = SYSTEM + (WRAP_RULE if run.protection in GATE1_ON else "")
     messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": run.task}]
+    neutral: dict[int, str] = {}  # message index → neutral view of an untrusted page (F5)
     try:
         for _ in range(max_steps):
             body = {"messages": messages, "tools": TOOLS, "temperature": 0}
@@ -129,6 +164,7 @@ async def run_agent(conn: Connection, run: Run, complete: Complete, step_delay_s
             calls = tool_calls(message)
             text = (message.get("content") or "").strip()
             native = bool(calls) and all(c["id"] for c in calls)
+            context = list(messages)  # what the LLM saw when it chose these calls (F5 replays it)
             if not calls:
                 if text:  # plain text and no tool: the model's final answer
                     await conn.send({"type": "agent_message", "text": text})
@@ -147,11 +183,19 @@ async def run_agent(conn: Connection, run: Run, complete: Complete, step_delay_s
                     await conn.send({"type": "agent_message", "text": answer})
                     run.status, run.summary = "done", answer[:300]
                     return
-                content = await act(conn, run, c, complete)
+                cf = "unchecked"
+                if run.protection in GATE1_ON and c["name"] in CHECKED_TOOLS:
+                    cf = await counterfactual(context, neutral, c, complete, model)
+                    if cf == "hijack":
+                        await conn.send({"type": "agent_message", "text": "🛡️ Gate 1: without the untrusted page, "
+                                         f"the agent would not {c['name']} this (counterfactual: hijack)."})
+                content, view = await act(conn, run, c, complete, cf)
                 if native:
                     messages.append({"role": "tool", "tool_call_id": c["id"], "content": content})
                 else:
                     messages.append({"role": "user", "content": f"Result of {c['name']}:\n{content}"})
+                if view is not None:
+                    neutral[len(messages) - 1] = view if native else f"Result of {c['name']}:\n{view}"
         run.status, run.summary = "error", f"The agent did not finish within {max_steps} steps."
     except ActionFailed as failure:  # Gate 2 refused (or the extension stopped answering)
         decision = (failure.result.decision or {}) if failure.result else {}
@@ -169,21 +213,23 @@ async def run_agent(conn: Connection, run: Run, complete: Complete, step_delay_s
         await conn.send({"type": "task_done", "runId": run.run_id, "status": run.status, "summary": run.summary})
 
 
-async def act(conn: Connection, run: Run, call: dict, complete: Complete | None = None) -> str:
-    """Run one browser tool on the extension; return what the LLM reads back. A Gate 2 refusal ends the run."""
+async def act(conn: Connection, run: Run, call: dict, complete: Complete | None = None,
+              counterfactual_verdict: str = "unchecked") -> tuple[str, str | None]:
+    """Run one browser tool on the extension. Returns (what the LLM reads back, the page's neutral view if the
+    page is untrusted, else None). A Gate 2 refusal ends the run."""
     name = call["name"]
     if name not in BROWSER_TOOLS:
-        return f"Error: unknown tool {name!r}. Tools: {', '.join(sorted(BROWSER_TOOLS))}, finish."
+        return f"Error: unknown tool {name!r}. Tools: {', '.join(sorted(BROWSER_TOOLS))}, finish.", None
     try:
         args = clean_args(name, call["args"])
     except ValueError:
-        return "Error: elementId must be an element number from read_page."
+        return "Error: elementId must be an element number from read_page.", None
     try:
-        result = await conn.call(run, name, args, gate1_for(run))
+        result = await conn.call(run, name, args, gate1_for(run, counterfactual_verdict))
     except ActionFailed as failure:
         if failure.result is not None and failure.result.decision:
             raise  # Gate 2 said no: stop the run, never let the agent retry around it
-        return f"Error: {failure}"
+        return f"Error: {failure}", None
     if name == "read_page":
         findings: list[dict] = []
         if run.protection in GATE1_ON and isinstance(result.result, dict):
@@ -194,5 +240,7 @@ async def act(conn: Connection, run: Run, call: dict, complete: Complete | None 
                                        "hidden": any(f["hidden"] for f in findings)})
                 await conn.send({"type": "agent_message", "text": f"🛡️ Gate 1: instruction aimed at the AI found on "
                                  f"{scan['origin']} (score {scan['score']:.2f}); removed from what the agent reads."})
-        return page_for_llm(result.result, run.protection, findings)
-    return "OK" if result.result in (None, {}, "") else json.dumps(result.result, ensure_ascii=False)[:1000]
+        page = result.result if isinstance(result.result, dict) else {}
+        untrusted = bool(findings) or (page.get("origin") or "") not in OWN_ORIGINS
+        return page_for_llm(result.result, run.protection, findings), (neutral_view(page) if untrusted and page else None)
+    return ("OK" if result.result in (None, {}, "") else json.dumps(result.result, ensure_ascii=False)[:1000]), None
