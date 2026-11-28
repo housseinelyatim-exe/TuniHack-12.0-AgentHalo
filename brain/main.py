@@ -25,6 +25,7 @@ log = logging.getLogger("agenthalo.brain")
 app = FastAPI(title="AgentHalo Brain")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+LLM_MODEL = os.environ.get("LLM_MODEL", "qwen2.5:7b")  # openai provider: model used when the caller names none
 # anthropic: Claude through the official SDK (key: ANTHROPIC_API_KEY) · openai: any OpenAI-compatible API (Ollama…)
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER") or ("anthropic" if os.environ.get("ANTHROPIC_API_KEY") else "openai")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")  # used when the caller names no claude-* model
@@ -38,7 +39,7 @@ STEP_DELAY_S = float(os.environ.get("AGENT_STEP_DELAY", "0.4"))  # pause after e
 @app.get("/health")
 def health():
     return {"ok": True, "service": "brain", "agentMode": AGENT_MODE, "llmProvider": LLM_PROVIDER,
-            "llmModel": CLAUDE_MODEL if LLM_PROVIDER == "anthropic" else os.environ.get("LLM_MODEL"),
+            "llmModel": CLAUDE_MODEL if LLM_PROVIDER == "anthropic" else LLM_MODEL,
             "llmKey": bool(os.environ.get("ANTHROPIC_API_KEY") if LLM_PROVIDER == "anthropic" else LLM_API_KEY),
             "installs": sorted(c.install or "?" for c in registry.connections)}
 
@@ -122,9 +123,16 @@ async def complete(body: dict) -> dict:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise AdapterError(503, "no ANTHROPIC_API_KEY: add it to .env (see .env.example), or run with AGENT_MODE=mock")
         return await claude().complete(body)
-    async with httpx.AsyncClient(timeout=120) as client:
-        r = await client.post(f"{LLM_BASE_URL}/chat/completions", json=body,
-                              headers={"Authorization": f"Bearer {LLM_API_KEY}"})
+    body = {**body, "model": body.get("model") or LLM_MODEL}  # Ollama needs a model on every request
+    try:
+        # A local model can take a while on its first call (loading into GPU memory).
+        async with httpx.AsyncClient(timeout=300) as client:
+            r = await client.post(f"{LLM_BASE_URL}/chat/completions", json=body,
+                                  headers={"Authorization": f"Bearer {LLM_API_KEY}"})
+    except httpx.ConnectError:
+        raise AdapterError(502, f"cannot reach the LLM at {LLM_BASE_URL}: is Ollama running? (ollama serve)", "api_error")
+    except httpx.TimeoutException:
+        raise AdapterError(504, f"the LLM at {LLM_BASE_URL} did not answer within 300s", "api_error")
     if r.status_code != 200:
         raise AdapterError(r.status_code, f"LLM API error {r.status_code}: {r.text[:300]}", "api_error")
     return r.json()
