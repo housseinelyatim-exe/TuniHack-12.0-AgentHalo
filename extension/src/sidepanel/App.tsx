@@ -6,6 +6,10 @@ import { connectAgent, type Status } from "./agentSocket";
 import { execute, gate2 } from "./executor";
 import { DecisionCard } from "./Decision";
 import { HaloMark, haloLabel, type HaloState } from "./HaloMark";
+import { FlowMap } from "./FlowMap";
+import { applyEvent, decisionEvents, emptyModel, visit, type FlowModel } from "./flowModel";
+import { install, postEvent, subscribeEvents } from "./hub";
+import type { ReadPageResult } from "../protocol";
 
 type Step =
   | { kind: "user" | "agent" | "note" | "done"; text: string }
@@ -27,12 +31,16 @@ export function App() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [frozen, setFrozen] = useState<{ action: AgentAction; d: DecideOutput } | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [flow, setFlow] = useState<FlowModel>(emptyModel);
   const sock = useRef<ReturnType<typeof connectAgent> | null>(null);
   const enforce = useRef(protection);
   const feed = useRef<HTMLDivElement>(null);
   const add = (s: Step) => setSteps((prev) => [...prev, s]);
   const finish = (id: string, ok: boolean, error?: string) => setSteps((prev) =>
     prev.map((s) => (s.kind === "action" && s.id === id ? { ...s, status: ok ? "ok" : "error", error } : s)));
+
+  // Hub events (K5) for this install also feed the map: same key → same arrow, so our own echoes are harmless.
+  useEffect(() => subscribeEvents((ev) => { if (ev.install === install()) setFlow((m) => applyEvent(m, ev)); }), []);
 
   useEffect(() => { enforce.current = protection; localStorage.setItem("protection", protection ? "on" : "off"); }, [protection]);
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [steps, pending]);
@@ -45,7 +53,8 @@ export function App() {
         const r = await execute(m, {
           enforce: enforce.current,
           onDecision: (action, d) => {
-            if (d.decision === "confirm") return; // shown as the pinned dialog, then logged
+            for (const ev of decisionEvents(d, install())) { setFlow((m) => applyEvent(m, ev)); postEvent(ev); }
+            if (d.decision === "allow" || d.decision === "confirm") return; // allow: arrow only; confirm: pinned dialog
             add({ kind: "decision", action, d });
             if (d.decision === "block") setBlocked(true);
             if (d.decision === "freeze") setFrozen({ action, d });
@@ -55,11 +64,14 @@ export function App() {
         });
         const short = r.decision ? r.decision.decision === "freeze" ? "Agent frozen, see below" : "Stopped, see below" : r.error;
         finish(m.id, r.ok, r.ok ? undefined : short);
+        if (m.tool === "read_page" && r.ok) setFlow((f) => visit(f, (r.result as ReadPageResult).origin));
         s.send(r);
       } else if (m.type === "agent_message") {
         add({ kind: "agent", text: m.text });
       } else {
-        add({ kind: "done", text: m.summary ?? "Task finished" });
+        // brain/protocol.py adds `status` (done | blocked | frozen | error); the reasons are already in the card above
+        const st = (m as { status?: string }).status;
+        add({ kind: "done", text: st === "blocked" || st === "frozen" ? "Task stopped by AgentHalo" : m.summary ?? "Task finished" });
       }
     }, setStatus);
     sock.current = s;
@@ -70,14 +82,17 @@ export function App() {
     const t = task.trim();
     if (!t || status !== "open") return;
     gate2.startTask(t);
-    setFrozen(null); setBlocked(false);
+    setFrozen(null); setBlocked(false); setFlow(emptyModel());
     add({ kind: "user", text: t });
-    sock.current?.send({ type: "task", task: t, install: "sarra", protection: protection ? "both" : "off" });
+    sock.current?.send({ type: "task", task: t, install: install(), protection: protection ? "both" : "off" });
     setTask("");
   };
   const answer = (yes: boolean) => {
     if (!pending) return;
-    add({ kind: "decision", action: pending.action, d: { ...pending.d, decision: yes ? "allow" : "block" } });
+    const answered: DecideOutput = { ...pending.d, decision: yes ? "allow" : "block",
+      flows: pending.d.flows.map((f) => ({ ...f, status: yes ? "allowed" : "blocked" })) };
+    add({ kind: "decision", action: pending.action, d: answered });
+    for (const ev of decisionEvents(answered, install())) { setFlow((m) => applyEvent(m, ev)); postEvent(ev); }
     pending.resolve(yes);
     setPending(null);
   };
@@ -90,7 +105,7 @@ export function App() {
     <div className="app">
       <header className="header">
         <div className="brand">
-          <HaloMark state={halo} size={26} />
+          <HaloMark state={halo} size={30} />
           <div className="wordmark">AgentHalo</div>
           <div className="status"><span className="dot" style={{ background: conn, color: conn }} />{status === "open" ? haloLabel(halo).label : "Agent offline"}</div>
         </div>
@@ -103,6 +118,8 @@ export function App() {
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} title="Agent WebSocket URL (Enter to switch)" />
         </div>
       </header>
+
+      <FlowMap model={flow} />
 
       {(pending || frozen) && (
         <div className="pinned">
