@@ -66,7 +66,7 @@ async function enforce(a: AgentAction, tabId: number, ctx: Ctx) {
   await waitForLoad(tabId);
   const origin = new URL((await chrome.tabs.get(tabId)).url ?? "http://unknown").hostname;
   const { decision, matched } = gate2.check(a, tabId, origin);
-  if (decision.protectedAction || decision.decision !== "allow") ctx.onDecision(a, decision);
+  if (decision.protectedAction || decision.decision !== "allow" || decision.flows.length) ctx.onDecision(a, decision);
   const go = decision.decision === "allow" || (decision.decision === "confirm" && await ctx.askUser(a, decision));
   if (!go) {
     const why = decision.reasons.map((r) => r.message).join(" ");
