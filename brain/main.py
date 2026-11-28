@@ -1,9 +1,10 @@
 """AgentHalo Brain (owner: B): agent loop + Gate 1 firewall on :8765.
 
-Now: WebSocket /agent (K1) driving the extension with the mock agent, /tasks (K6), /health,
-and /v1/chat/completions answered by Claude (LLM_PROVIDER=anthropic) or any OpenAI-compatible API.
+Now: WebSocket /agent (K1) driving the extension with the mock agent (AGENT_MODE=mock) or the real
+LLM agent loop (AGENT_MODE=llm, agent_loop.py), /tasks (K6), /health, and /v1/chat/completions answered
+by Ollama / any OpenAI-compatible API (default) or Claude (LLM_PROVIDER=anthropic).
 Still a stub: /scan and the Gate 1 checks.
-TODO (B): real agent loop; F1-F6 from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
+TODO (B): F2-F6 from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
 wrap, counterfactual check, annotate with the `agenthalo` field, contracts/README.md §3).
 """
 import asyncio
@@ -15,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import mock_agent
+from . import agent_loop, mock_agent
 from .claude_adapter import AdapterError, ClaudeBackend
 from .protocol import ActionResult, StartTask, TaskRequest, to_brain
 from .sessions import Connection, registry
@@ -31,7 +32,7 @@ LLM_PROVIDER = os.environ.get("LLM_PROVIDER") or ("anthropic" if os.environ.get(
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")  # used when the caller names no claude-* model
 CLAUDE_EFFORT = os.environ.get("CLAUDE_EFFORT", "low")  # low keeps each agent step fast; raise if quality drops
 _claude: ClaudeBackend | None = None
-AGENT_MODE = os.environ.get("AGENT_MODE", "mock")  # only "mock" for now
+AGENT_MODE = os.environ.get("AGENT_MODE", "mock")  # mock: replay fixtures · llm: the real agent loop (B3)
 ACTION_TIMEOUT_S = float(os.environ.get("AGENT_ACTION_TIMEOUT", "30"))
 STEP_DELAY_S = float(os.environ.get("AGENT_STEP_DELAY", "0.4"))  # pause after each agent message, for humans
 
@@ -46,9 +47,14 @@ def health():
 
 def start_run(conn: Connection, task: str, install: str, protection: str, scenario: str | None,
               run_id: str | None = None):
-    """Start a mock run on this panel. Raises ValueError with a message for the user."""
+    """Start a run on this panel: the LLM agent (AGENT_MODE=llm) or a mock replay. Raises ValueError for the user."""
     if conn.run is not None:
         raise ValueError(f"run {conn.run.run_id} is still in progress on this side panel")
+    if AGENT_MODE == "llm":
+        run = registry.new_run(install, task, protection, run_id)
+        conn.run = run
+        conn.task = asyncio.create_task(agent_loop.run_agent(conn, run, complete, STEP_DELAY_S))
+        return run
     chosen = mock_agent.pick_scenario(task, scenario)
     run = registry.new_run(install, task, protection, run_id)
     run.scenario = chosen
