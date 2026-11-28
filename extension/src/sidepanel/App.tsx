@@ -84,10 +84,9 @@ export function App() {
       <div style={{ color: status === "open" ? "green" : "#b45309", fontSize: 12 }}>
         Agent: {status === "open" ? "connected" : status === "connecting" ? "connecting…" : "disconnected (retrying)"}
       </div>
-      {status !== "open" && (
-        <input defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
-          title="Agent WebSocket URL" style={{ width: "100%", fontSize: 11, marginTop: 4 }} />
-      )}
+      <input key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        title="Agent WebSocket URL (press Enter to switch)" style={{ width: "100%", fontSize: 11, marginTop: 4 }} />
       {pending && <DecisionCard action={pending.action} d={pending.d} onYes={() => answer(true)} onNo={() => answer(false)} />}
       {frozen && <DecisionCard action={frozen.action} d={frozen.d} onUnfreeze={() => { gate2.unfreeze(); setFrozen(null); }} />}
       <ol style={{ paddingLeft: 18 }}>
