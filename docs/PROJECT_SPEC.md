@@ -398,7 +398,8 @@ One continuous story, one Haris, every part appears **because the story needs it
 
 ## 12. Working rules
 - `docs/contracts.md` is the source of truth; change it only after telling the others.
-- One folder per person; small commits to `main`; pull every hour; integrate at **17:00, 20:00, 00:00**.
+- **Git: never push or commit to `main`.** Each change on a new branch `<owner>/<topic>` → push → **pull request** to `main`, reviewed by a teammate. **Never add Claude as a contributor or co-author** (no `Co-Authored-By` trailers, no "Generated with Claude Code" lines). Full rules in the repo's `CLAUDE.md`.
+- One folder per person; small PRs often; rebase on `main` every hour; integrate at **17:00, 20:00, 00:00**.
 - **Claude Code:** each session reads `CLAUDE.md`; ask for *the minimal version that passes the scenario*; no new dependencies without telling the team; ask for **unit tests of the rules module** (they're evidence).
 - No real data, no real sites; API keys in `.env`, never committed; log every external model/API/dataset in the README as you add it.
 - One `./start.sh` (sites + firewall + hub + harness), tested on a second laptop; replay mode + backup video for the pitch.
