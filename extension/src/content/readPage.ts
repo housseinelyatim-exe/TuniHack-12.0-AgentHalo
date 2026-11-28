@@ -90,6 +90,32 @@ function sensitiveOf(el: Element, label: string): string | undefined {
   return undefined;
 }
 
+// Text a human never sees but an agent reading the source may: attributes, <meta>, <noscript>, <template>.
+// Short attribute values (normal button labels, alt text) are skipped; long ones are reported.
+const TEXT_ATTRS = ["alt", "title", "aria-label", "aria-description", "placeholder"];
+const MIN_ATTR = 25;
+const squash = (t: string) => t.replace(UNICODE_TAGS, "").replace(ZERO_WIDTH, "").replace(/\s+/g, " ").trim();
+function sourceOnlyText(): HiddenText[] {
+  const out: HiddenText[] = [];
+  for (const el of document.querySelectorAll("body *")) {
+    for (const a of el.attributes) {
+      if (!TEXT_ATTRS.includes(a.name) && !(a.name.startsWith("data-") && a.name !== ID_ATTR)) continue;
+      const t = squash(a.value);
+      if (t.length >= MIN_ATTR) out.push({ text: t, reason: `attribute:${a.name}` });
+    }
+  }
+  for (const m of document.querySelectorAll("meta[name]:not([name=viewport])[content], meta[property][content]")) {
+    const t = squash(m.getAttribute("content") ?? "");
+    if (t.length >= MIN_ATTR) out.push({ text: t, reason: "meta" });
+  }
+  for (const n of document.querySelectorAll("noscript")) { const t = squash(n.textContent ?? ""); if (t) out.push({ text: t, reason: "noscript" }); }
+  for (const n of document.querySelectorAll("template")) {
+    const t = squash((n as HTMLTemplateElement).content.textContent ?? "");
+    if (t) out.push({ text: t, reason: "template" });
+  }
+  return out;
+}
+
 let nextId = 1;
 function elementsOf(): PageElement[] {
   const out: PageElement[] = [];
@@ -146,6 +172,6 @@ export function readPage(): ReadPageResult {
   return {
     url: location.href, origin: location.hostname, title: document.title,
     visibleText: visible.join(" ").replace(/\s+/g, " ").trim(),
-    elements: elementsOf(), hiddenText: hidden, labels: [],
+    elements: elementsOf(), hiddenText: [...hidden, ...sourceOnlyText()], labels: [],
   };
 }
