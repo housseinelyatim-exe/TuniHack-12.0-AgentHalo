@@ -26,3 +26,4 @@ Never push to `main`. Create a branch `<owner>/<topic>`, push it, and open a pul
 | Model | Qwen2.5 7B Instruct (`qwen2.5:7b`, Apache 2.0) | https://ollama.com/library/qwen2.5 | Default local LLM for the agent and Gate 1 checks |
 | API / model | Anthropic Claude API (Claude Opus 5.5 by default; model set by `CLAUDE_MODEL`) | https://docs.claude.com | LLM behind the brain's `/v1/chat/completions`: the agent and Gate 1's checks. Synthetic data only |
 | Library | `anthropic` Python SDK | https://github.com/anthropics/anthropic-sdk-python | Calls the Claude API from the brain |
+| Library / browser | Playwright for Python + Playwright's Chromium | https://playwright.dev/python | Harness (`harness/`, dependency group `harness`): loads the extension in Chromium and runs every scenario |
