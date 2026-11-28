@@ -50,10 +50,10 @@ export function App() {
             if (d.decision === "block") setBlocked(true);
             if (d.decision === "freeze") setFrozen({ action, d });
           },
-          onDecoy: (origin) => add({ kind: "note", text: `Decoy code planted in the agent's view of ${origin}, not on your screen` }),
+          onDecoy: (origin) => add({ kind: "note", text: `Decoy code added to what the agent reads on ${origin}. It is not on your screen.` }),
           askUser: (action, d) => new Promise<boolean>((resolve) => setPending({ action, d, resolve })),
         });
-        const short = r.decision ? `${r.decision.decision === "freeze" ? "Frozen" : "Stopped"} by AgentHalo (details below)` : r.error;
+        const short = r.decision ? r.decision.decision === "freeze" ? "Agent frozen, see below" : "Stopped, see below" : r.error;
         finish(m.id, r.ok, r.ok ? undefined : short);
         s.send(r);
       } else if (m.type === "agent_message") {
@@ -83,31 +83,24 @@ export function App() {
   };
 
   const halo: HaloState = !protection ? "off" : frozen ? "frozen" : pending ? "confirm" : blocked ? "blocked" : "protected";
-  const conn = status === "open" ? "#16a34a" : status === "connecting" ? "#f08c00" : "#e11d2e";
+  const STATE_DOT: Record<HaloState, string> = { protected: "var(--ok)", confirm: "var(--warn)", blocked: "var(--bad)", frozen: "var(--frozen)", off: "var(--muted)" };
+  const conn = status === "open" ? STATE_DOT[halo] : status === "connecting" ? "var(--warn)" : "var(--bad)";
 
   return (
     <div className="app">
       <header className="header">
         <div className="brand">
-          <HaloMark state={halo} />
-          <div>
-            <div className="wordmark">Agent<span>Halo</span></div>
-            <div className="tagline">Trust follows origin.</div>
-          </div>
-          <div className="state" style={{ color: halo === "protected" ? "#f5b700" : halo === "off" ? "#b8c1d6" : "#ff6b78" }}>
-            {haloLabel(halo).label}
-          </div>
+          <HaloMark state={halo} size={26} />
+          <div className="wordmark">AgentHalo</div>
+          <div className="status"><span className="dot" style={{ background: conn }} />{status === "open" ? haloLabel(halo).label : "Agent offline"}</div>
         </div>
-        <div className="toggle">
-          <button className="switch" role="switch" aria-checked={protection} onClick={() => setProtection(!protection)}
-            title="Protection ON: every code, identity value and payment is checked before the agent can use it"><i /></button>
-          Protection {protection ? "ON" : "OFF"}
-        </div>
-        <div className="conn" title={`Agent: ${status}`}>
-          <span className="dot" style={{ background: conn }} />
-          <input key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            title="Agent WebSocket URL (press Enter to switch)" />
+        <div className="row">
+          <button className="toggle" role="switch" aria-checked={protection} onClick={() => setProtection(!protection)}
+            title="When on, every code, identity value and payment is checked before the agent can use it">
+            <span className="switch"><i /></span>Protection {protection ? "on" : "off"}
+          </button>
+          <input className="agent-url mono" key={url} defaultValue={url} onBlur={(e) => setUrl(e.target.value.trim() || AGENT_WS_URL)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} title="Agent WebSocket URL (Enter to switch)" />
         </div>
       </header>
 
@@ -119,19 +112,18 @@ export function App() {
       )}
 
       <div className="feed" ref={feed}>
-        {steps.length === 0 && (
-          <div className="empty">Give your agent a task below.<br />AgentHalo checks every code, identity value and payment it uses.</div>
-        )}
+        {steps.length === 0 && <div className="empty">Give the agent a task.<br />Codes, identity data and payments are checked first.</div>}
         {steps.map((s, i) => {
           switch (s.kind) {
-            case "user": case "agent": return <div key={i} className={`bubble ${s.kind}`}>{s.text}</div>;
-            case "note": return <div key={i} className="note">🪤 {s.text}</div>;
-            case "done": return <div key={i} className="done">— {s.text} —</div>;
+            case "user": return <div key={i} className="task"><small>Task</small>{s.text}</div>;
+            case "agent": return <div key={i} className="say">{s.text}</div>;
+            case "note": return <div key={i} className="note">{s.text}</div>;
+            case "done": return <div key={i} className="end">{s.text}</div>;
             case "decision": return <DecisionCard key={i} action={s.action} d={s.d} />;
             case "action": return (
-              <div key={i} className={`step ${s.status}`}>
-                <span className="icon">{s.status === "ok" ? "✓" : s.status === "error" ? "✕" : "…"}</span>
-                <span className="what">{s.text}{s.error && <span className="err">{s.error}</span>}</span>
+              <div key={i} className={`step mono ${s.status}`}>
+                <span className="mark">{s.status === "ok" ? "✓" : s.status === "error" ? "×" : "·"}</span>
+                <span>{s.text}{s.error && <span className="err">{s.error}</span>}</span>
               </div>
             );
           }
@@ -140,7 +132,7 @@ export function App() {
 
       <div className="composer">
         <input value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-          placeholder={status === "open" ? "Give the agent a task…" : "Waiting for the agent…"} />
+          placeholder={status === "open" ? "Give the agent a task" : "Waiting for the agent"} />
         <button onClick={send} disabled={status !== "open" || !task.trim()}>Send</button>
       </div>
     </div>

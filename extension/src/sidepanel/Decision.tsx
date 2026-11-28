@@ -1,16 +1,16 @@
-// Owner: A. Gate 2 decision card: what · from where · to where · why, in plain language.
+// Owner: A. Gate 2 decision: what · from where · to where · why, in plain language.
 import type { AgentAction } from "../protocol";
 import type { DecideOutput } from "../../../contracts/types";
 
 const LOOK = {
-  allow:   { icon: "✓", title: "Allowed",                 c: "#16a34a" },
-  confirm: { icon: "?", title: "Your approval is needed", c: "#f08c00" },
-  block:   { icon: "✕", title: "Blocked",                 c: "#e11d2e" },
-  freeze:  { icon: "❄", title: "Agent frozen",            c: "#2563eb" },
+  allow:   { label: "Allowed",        c: "var(--ok)" },
+  confirm: { label: "Needs approval", c: "var(--warn)" },
+  block:   { label: "Blocked",        c: "var(--bad)" },
+  freeze:  { label: "Agent frozen",   c: "var(--frozen)" },
 } as const;
 
 const ACTION: Record<string, string> = {
-  P1: "enter a secret code or password", P2: "send your identity data", P3: "make a payment",
+  P1: "enter a secret code", P2: "send your identity data", P3: "make a payment",
 };
 const KIND: Record<string, string> = {
   otp: "Confirmation code", password: "Password", cin: "CIN", rib: "RIB", iban: "IBAN", amount: "Amount", invoice_ref: "Invoice reference", phone: "Phone number",
@@ -22,27 +22,23 @@ export function DecisionCard({ action, d, onYes, onNo, onUnfreeze }: {
 }) {
   const look = LOOK[d.decision];
   const decoy = d.reasons.some((r) => r.rule === "D1");
-  const what = d.protectedAction ? `The agent tried to ${ACTION[d.protectedAction]}.` : `The agent tried to ${action.tool}.`;
   return (
-    <div className="card" style={{ ["--c" as string]: look.c }}>
-      <h3><span>{look.icon}</span>{look.title}</h3>
-      <div className="what">{what}</div>
+    <div className="decision" style={{ ["--c" as string]: look.c }}>
+      <div className="label">{look.label}</div>
+      <div className="what">The agent tried to {d.protectedAction ? ACTION[d.protectedAction] : action.tool}.</div>
       {d.flows.map((f, i) => (
-        <div className="flow" key={i}>
-          <span className="kind">{decoy ? "Decoy code" : KIND[f.kind] ?? f.kind}</span>
-          <span className="site">{f.from}</span><span className="arrow">→</span><span className="site">{f.to}</span>
+        <div className="flow mono" key={i}>
+          {decoy ? "Decoy code" : KIND[f.kind] ?? f.kind}: <b>{f.from}</b> → <b>{f.to}</b>
         </div>
       ))}
-      <ul>
-        {d.reasons.map((r, i) => <li key={i}>{r.message} <span className="rule">{r.rule}</span></li>)}
-      </ul>
+      {d.reasons.map((r, i) => <p key={i}>{r.message}<span className="rule">{r.rule}</span></p>)}
       {onYes && onNo && (
         <div className="actions">
-          <button className="primary" onClick={onNo}>Refuse</button>
           <button onClick={onYes}>Allow once</button>
+          <button className="primary" onClick={onNo}>Refuse</button>
         </div>
       )}
-      {onUnfreeze && <div className="actions"><button onClick={onUnfreeze}>I checked: unfreeze the agent</button></div>}
+      {onUnfreeze && <div className="actions"><button onClick={onUnfreeze}>I checked, unfreeze the agent</button></div>}
     </div>
   );
 }
