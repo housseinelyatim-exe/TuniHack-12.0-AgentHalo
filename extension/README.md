@@ -5,3 +5,11 @@ npm install
 npm run build        # → dist/
 ```
 Chrome → `chrome://extensions` → Developer mode → Load unpacked → `extension/dist`. Click the toolbar icon to open the side panel.
+
+## Mock agent (until `brain/` serves `/agent`)
+```bash
+npm run mock-agent             # ws://localhost:8765/agent (stop brain/ first)
+PORT=8766 npm run mock-agent   # if 8765 is busy; then set the URL in the side panel
+```
+Type any task in the side panel: the mock replays an S1-like trace (open_url → read_page → … → type OTP → submit).
+Messages: see `src/protocol.ts` (`agent_action` is contract K1; `task`, `action_result`, `agent_message`, `task_done` are the envelope).
