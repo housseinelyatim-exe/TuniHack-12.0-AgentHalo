@@ -7,6 +7,6 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: false,
-    lib: { entry: resolve(__dirname, "src/content/index.ts"), name: "agenthaloContent", formats: ["iife"], fileName: () => "content.js" },
+    lib: { entry: resolve(import.meta.dirname, "src/content/index.ts"), name: "agenthaloContent", formats: ["iife"], fileName: () => "content.js" },
   },
 });

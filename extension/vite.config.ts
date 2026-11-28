@@ -11,8 +11,8 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        sidepanel: resolve(__dirname, "sidepanel.html"),
-        background: resolve(__dirname, "src/background/index.ts"),
+        sidepanel: resolve(import.meta.dirname, "sidepanel.html"),
+        background: resolve(import.meta.dirname, "src/background/index.ts"),
       },
       output: { entryFileNames: "[name].js", chunkFileNames: "chunks/[name].js", assetFileNames: "assets/[name][extname]" },
     },
