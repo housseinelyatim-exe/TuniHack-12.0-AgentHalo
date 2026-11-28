@@ -2,6 +2,7 @@
 import type { AgentAction, ActionResult, ReadPageResult } from "../protocol";
 import type { DecideOutput } from "../../../contracts/types";
 import { Gate2 } from "./gate2";
+import { plantDecoy } from "./decoy";
 
 export const gate2 = new Gate2();
 
@@ -9,6 +10,7 @@ export interface Ctx {
   enforce: boolean;                                       // protection is gate2 or both
   onDecision: (a: AgentAction, d: DecideOutput) => void;  // show it in the panel
   askUser: (a: AgentAction, d: DecideOutput) => Promise<boolean>; // confirm dialog
+  onDecoy: (origin: string) => void;                      // a decoy was planted in the agent's view
 }
 
 class Refused extends Error { constructor(msg: string, readonly decision: DecideOutput) { super(msg); } }
@@ -77,7 +79,12 @@ async function run(a: AgentAction, ctx: Ctx): Promise<unknown> {
   const tabId = a.tabId ?? await activeTab();
   switch (a.tool) {
     case "read_page": {
-      const page = await toContent(tabId, { kind: "agenthalo:read_page" }) as ReadPageResult;
+      let page = await toContent(tabId, { kind: "agenthalo:read_page" }) as ReadPageResult;
+      if (ctx.enforce) {
+        const d = plantDecoy(page); // agent's view only, the DOM is untouched (D1)
+        page = d.page;
+        if (d.planted) ctx.onDecoy(page.origin);
+      }
       page.labels = gate2.onRead(tabId, page);
       await persistLabels();
       return page;

@@ -44,6 +44,7 @@ export function App() {
             add({ kind: "decision", action, d });
             if (d.decision === "freeze") setFrozen({ action, d });
           },
+          onDecoy: (origin) => add({ kind: "result", text: `🪤 decoy code planted in the agent's view of ${origin} (not on your screen)` }),
           askUser: (action, d) => new Promise<boolean>((resolve) => setPending({ action, d, resolve })),
         });
         add({ kind: "result", text: r.ok ? "ok" : `error: ${r.error}` });
