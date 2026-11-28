@@ -9,6 +9,7 @@ import { HaloMark, haloLabel, type HaloState } from "./HaloMark";
 import { FlowMap } from "./FlowMap";
 import { applyEvent, decisionEvents, emptyModel, visit, type FlowModel } from "./flowModel";
 import { install, postEvent, subscribeEvents } from "./hub";
+import { attackType, incidentRequest, publishedEvent, reportIncident } from "./vaccine";
 import type { ReadPageResult } from "../protocol";
 
 type Step =
@@ -40,7 +41,12 @@ export function App() {
     prev.map((s) => (s.kind === "action" && s.id === id ? { ...s, status: ok ? "ok" : "error", error } : s)));
 
   // Hub events (K5) for this install also feed the map: same key → same arrow, so our own echoes are harmless.
-  useEffect(() => subscribeEvents((ev) => { if (ev.install === install()) setFlow((m) => applyEvent(m, ev)); }), []);
+  // Vaccine events from ANY install pulse the map (herd immunity, A8).
+  useEffect(() => subscribeEvents((ev) => {
+    const vaccine = ev.kind === "vaccine_published" || ev.kind === "vaccine_hit";
+    if (ev.install === install() || vaccine) setFlow((m) => applyEvent(m, ev));
+    if (vaccine && ev.install !== install()) add({ kind: "note", text: ev.message });
+  }), []);
 
   useEffect(() => { enforce.current = protection; localStorage.setItem("protection", protection ? "on" : "off"); }, [protection]);
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [steps, pending]);
@@ -58,6 +64,13 @@ export function App() {
             add({ kind: "decision", action, d });
             if (d.decision === "block") setBlocked(true);
             if (d.decision === "freeze") setFrozen({ action, d });
+          },
+          onIncident: async (d, target) => {
+            const req = incidentRequest(d, install(), gate2.incidentSource(target));
+            const vaccineId = await reportIncident(url, req);
+            const ev = publishedEvent(install(), req.origin, attackType(d), vaccineId);
+            setFlow((m) => applyEvent(m, ev)); postEvent(ev);
+            add({ kind: "note", text: `Incident reported: vaccine ${vaccineId ?? "requested"} for ${req.origin} (${req.attackType})` });
           },
           onDecoy: (origin) => add({ kind: "note", text: `Decoy code added to what the agent reads on ${origin}. It is not on your screen.` }),
           askUser: (action, d) => new Promise<boolean>((resolve) => setPending({ action, d, resolve })),
@@ -119,7 +132,7 @@ export function App() {
         </div>
       </header>
 
-      <FlowMap model={flow} />
+      <FlowMap model={flow} me={install()} />
 
       {(pending || frozen) && (
         <div className="pinned">

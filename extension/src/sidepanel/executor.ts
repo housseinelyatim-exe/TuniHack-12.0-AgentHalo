@@ -11,6 +11,7 @@ export interface Ctx {
   onDecision: (a: AgentAction, d: DecideOutput) => void;  // show it in the panel
   askUser: (a: AgentAction, d: DecideOutput) => Promise<boolean>; // confirm dialog
   onDecoy: (origin: string) => void;                      // a decoy was planted in the agent's view
+  onIncident: (d: DecideOutput, targetOrigin: string) => void; // createVaccine: report it (A8)
 }
 
 class Refused extends Error { constructor(msg: string, readonly decision: DecideOutput) { super(msg); } }
@@ -67,6 +68,7 @@ async function enforce(a: AgentAction, tabId: number, ctx: Ctx) {
   const origin = new URL((await chrome.tabs.get(tabId)).url ?? "http://unknown").hostname;
   const { decision, matched } = gate2.check(a, tabId, origin);
   if (decision.protectedAction || decision.decision !== "allow" || decision.flows.length) ctx.onDecision(a, decision);
+  if (decision.createVaccine) ctx.onIncident(decision, origin);
   const go = decision.decision === "allow" || (decision.decision === "confirm" && await ctx.askUser(a, decision));
   if (!go) {
     const why = decision.reasons.map((r) => r.message).join(" ");
