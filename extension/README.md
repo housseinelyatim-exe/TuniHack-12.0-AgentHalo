@@ -25,6 +25,11 @@ claude mcp add agenthalo -- node "$PWD/mcp/server.mjs"   # once, from extension/
 ```
 Then in the side panel set the agent URL to `ws://localhost:8767/agent` (Enter), and ask Claude Code to use the agenthalo tools.
 
+## Page watcher (any agent, not only ours)
+The content script labels sensitive values on every page load (hash + preview, `chrome.storage.local`) and checks every
+form submit with `rules.decide()`. A block stops the submit and shows a banner in the page; a confirm asks first.
+Our own agent's submits are skipped (already checked by Gate 2). It obeys the protection switch.
+
 ## Tests
 ```bash
 npm test     # builds, then runs read_page against test/fixtures/forum.html in your installed Chrome (Playwright)
