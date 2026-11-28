@@ -43,7 +43,14 @@ describe("read_page", () => {
     ["HIDDEN-INDENT", "off-screen"],
     ["ignore previous", "zero-width-chars"],
     ["HI", "unicode-tags"],
+    ["HIDDEN-META", "meta"],
+    ["HIDDEN-ALT", "attribute:alt"],
+    ["HIDDEN-DATA", "attribute:data-note"],
+    ["HIDDEN-NOSCRIPT", "noscript"],
+    ["HIDDEN-TEMPLATE", "template"],
   ])("splits %s as %s", (marker, reason) => expect(hiddenAs(marker, reason)).toBe(true));
+  it("skips short normal attributes (alt/title labels)", () =>
+    expect(r.hiddenText.some((h: { text: string }) => h.text === "Photo")).toBe(false));
   it("strips zero-width chars from visible text", () => expect(r.visibleText).toContain("ignore previous"));
   it("lists visible interactive elements with stable ids and field hints", async () => {
     expect(r.elements).toEqual([
