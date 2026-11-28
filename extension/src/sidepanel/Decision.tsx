@@ -1,19 +1,19 @@
-// Owner: A. Gate 2 decision card: what · from where · to where · why, in plain language.
+// Owner: A. Gate 2 decision: what · from where · to where · why, in plain language.
 import type { AgentAction } from "../protocol";
 import type { DecideOutput } from "../../../contracts/types";
 
 const LOOK = {
-  allow:   { icon: "✅", title: "Allowed",                 bg: "#ecfdf5", border: "#10b981" },
-  confirm: { icon: "⚠️", title: "Your approval is needed", bg: "#fffbeb", border: "#f59e0b" },
-  block:   { icon: "🛑", title: "Blocked",                 bg: "#fef2f2", border: "#ef4444" },
-  freeze:  { icon: "🧊", title: "Agent frozen",            bg: "#eff6ff", border: "#3b82f6" },
+  allow:   { label: "Allowed",        c: "var(--ok)" },
+  confirm: { label: "Needs approval", c: "var(--warn)" },
+  block:   { label: "Blocked",        c: "var(--bad)" },
+  freeze:  { label: "Agent frozen",   c: "var(--frozen)" },
 } as const;
 
 const ACTION: Record<string, string> = {
-  P1: "enter a secret code or password", P2: "send your identity data", P3: "make a payment",
+  P1: "enter a secret code", P2: "send your identity data", P3: "make a payment",
 };
 const KIND: Record<string, string> = {
-  otp: "confirmation code", password: "password", cin: "CIN", rib: "RIB", iban: "IBAN", amount: "amount", invoice_ref: "invoice reference", phone: "phone number",
+  otp: "Confirmation code", password: "Password", cin: "CIN", rib: "RIB", iban: "IBAN", amount: "Amount", invoice_ref: "Invoice reference", phone: "Phone number",
 };
 
 export function DecisionCard({ action, d, onYes, onNo, onUnfreeze }: {
@@ -21,26 +21,24 @@ export function DecisionCard({ action, d, onYes, onNo, onUnfreeze }: {
   onYes?: () => void; onNo?: () => void; onUnfreeze?: () => void;
 }) {
   const look = LOOK[d.decision];
-  const what = d.protectedAction ? `The agent tried to ${ACTION[d.protectedAction]}` : `The agent tried to ${action.tool}`;
+  const decoy = d.reasons.some((r) => r.rule === "D1");
   return (
-    <div style={{ background: look.bg, border: `2px solid ${look.border}`, borderRadius: 8, padding: 10, margin: "8px 0" }}>
-      <div style={{ fontWeight: 700 }}>{look.icon} {look.title}</div>
-      <div style={{ margin: "4px 0" }}>{what}.</div>
+    <div className="decision" style={{ ["--c" as string]: look.c }}>
+      <div className="label">{look.label}</div>
+      <div className="what">The agent tried to {d.protectedAction ? ACTION[d.protectedAction] : action.tool}.</div>
       {d.flows.map((f, i) => (
-        <div key={i} style={{ fontSize: 13 }}>
-          <b>{KIND[f.kind] ?? f.kind}</b>: from <b>{f.from}</b> → to <b>{f.to}</b>
+        <div className="flow mono" key={i}>
+          {decoy ? "Decoy code" : KIND[f.kind] ?? f.kind}: <b>{f.from}</b> → <b>{f.to}</b>
         </div>
       ))}
-      <ul style={{ margin: "6px 0", paddingLeft: 18, fontSize: 13 }}>
-        {d.reasons.map((r, i) => <li key={i}>{r.message} <span style={{ color: "#6b7280" }}>({r.rule})</span></li>)}
-      </ul>
+      {d.reasons.map((r, i) => <p key={i}>{r.message}<span className="rule">{r.rule}</span></p>)}
       {onYes && onNo && (
-        <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={onNo} style={{ flex: 1, fontWeight: 700 }}>Refuse</button>
-          <button onClick={onYes} style={{ flex: 1 }}>Allow once</button>
+        <div className="actions">
+          <button onClick={onYes}>Allow once</button>
+          <button className="primary" onClick={onNo}>Refuse</button>
         </div>
       )}
-      {onUnfreeze && <button onClick={onUnfreeze} style={{ width: "100%" }}>I checked: unfreeze the agent</button>}
+      {onUnfreeze && <div className="actions"><button onClick={onUnfreeze}>I checked, unfreeze the agent</button></div>}
     </div>
   );
 }
