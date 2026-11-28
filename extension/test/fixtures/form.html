@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Bank - Payer une facture</title></head>
+<body>
+<form id="pay">
+  <label for="ref">Référence facture</label> <input id="ref" name="ref">
+  <label for="amount">Montant</label> <input id="amount" name="amount">
+  <button type="submit">Payer</button>
+</form>
+<button id="count" type="button" onclick="this.dataset.n = Number(this.dataset.n || 0) + 1">Compter</button>
+<input id="hiddenField" style="display:none">
+<script>
+  window.events = [];
+  document.getElementById("ref").addEventListener("input", (e) => events.push("input:" + e.target.value));
+  document.getElementById("pay").addEventListener("submit", (e) => { e.preventDefault(); events.push("submit:" + new FormData(e.target).get("ref") + "/" + new FormData(e.target).get("amount")); });
+</script>
+</body></html>
