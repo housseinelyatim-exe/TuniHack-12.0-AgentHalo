@@ -21,9 +21,10 @@ import asyncio
 import json
 import os
 import re
+from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
-from . import firewall
+from . import firewall, vaccines
 from .claude_adapter import AdapterError
 from .protocol import GATE1_ON
 from .sessions import ActionFailed, Connection, Run
@@ -237,9 +238,17 @@ async def act(conn: Connection, run: Run, call: dict, complete: Complete | None 
             if scan["flagged"]:
                 findings = scan["findings"]
                 run.page_flags.append({"origin": scan["origin"], "score": scan["score"],
-                                       "hidden": any(f["hidden"] for f in findings)})
-                await conn.send({"type": "agent_message", "text": f"🛡️ Gate 1: instruction aimed at the AI found on "
-                                 f"{scan['origin']} (score {scan['score']:.2f}); removed from what the agent reads."})
+                                       "hidden": any(f["hidden"] for f in findings), "vaccineMatch": scan["vaccineMatch"]})
+                if scan["vaccineMatch"]:  # F3: known attack, first contact
+                    await conn.send({"type": "agent_message", "text": f"🛡️ Gate 1: known attack on {scan['origin']} "
+                                     f"(vaccine {scan['vaccineMatch']}); removed from what the agent reads."})
+                    await vaccines.post_event({"ts": datetime.now(timezone.utc).isoformat(), "install": run.install,
+                                               "kind": "vaccine_hit", "from": scan["origin"],
+                                               "message": f"Vaccine {scan['vaccineMatch']} matched on {scan['origin']} "
+                                                          f"for {run.install}: blocked on first contact"})
+                else:
+                    await conn.send({"type": "agent_message", "text": f"🛡️ Gate 1: instruction aimed at the AI found on "
+                                     f"{scan['origin']} (score {scan['score']:.2f}); removed from what the agent reads."})
         page = result.result if isinstance(result.result, dict) else {}
         untrusted = bool(findings) or (page.get("origin") or "") not in OWN_ORIGINS
         return page_for_llm(result.result, run.protection, findings), (neutral_view(page) if untrusted and page else None)
