@@ -130,7 +130,6 @@ class DecideOutput(BaseModel):
     protectedAction: Optional[Literal["P1", "P2", "P3"]] = None
     reasons: list[Reason]
     flows: list[Flow]
-    createVaccine: bool
 
 
 # ───────────── K4: firewall API ─────────────
@@ -138,7 +137,6 @@ class PageFlag(BaseModel):
     origin: str
     injectionScore: float
     spans: list[tuple[int, int]]
-    vaccineMatch: Optional[str] = None
 
 
 class Counterfactual(BaseModel):
@@ -160,33 +158,16 @@ class ScanRequest(BaseModel):
 class ScanResponse(BaseModel):
     injectionScore: float
     spans: list[tuple[int, int]]
-    vaccineMatch: Optional[str] = None
 
 
-class IncidentRequest(BaseModel):
-    install: str
-    origin: str
-    plantedText: str
-    attackType: str
-    decision: dict
-
-
-# ───────────── K5: hub ─────────────
-class Vaccine(BaseModel):
-    id: str
-    fingerprints: list[str]
-    embedding: Optional[list[float]] = None
-    attackType: str
-    createdBy: str
-    expires: str
-    signature: str
+# ───────────── K5: hub (live events) ─────────────
 
 
 class HaloEvent(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     ts: str
     install: str
-    kind: Literal["flow", "block", "confirm", "injection", "decoy", "vaccine_published", "vaccine_hit"]
+    kind: Literal["flow", "block", "confirm", "injection", "decoy"]
     from_: Optional[str] = Field(default=None, alias="from")
     to: Optional[str] = None
     valueKind: Optional[LabelKind] = None

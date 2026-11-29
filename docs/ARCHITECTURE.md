@@ -3,6 +3,7 @@
 > **Project name: AgentHalo** (formerly *Haris*). Adopted by the team on 28/11 at 17:30, adapted to the decisions already taken:
 > - **Jury Mode is dropped** (the jury won't test the app during the demo).
 > - **Git: never push or commit to `main`.** Every change goes on a branch `<owner>/<topic>` → pull request → a teammate merges. **Never add Claude as a contributor or co-author.** See `CLAUDE.md`.
+> - **Shared vaccines (herd immunity) were dropped on 29/11**: the matching did not recognise a reworded attack, so the claim could not be proven. The hub now only streams live events. The B6, B7 and A8 rows below are kept as history.
 > - **Timeline shifted** (adopted at 17:30): contracts 18:15 · first plug-in 19:30 · end-to-end 🚦 21:00 · vaccines 00:30 · evidence 02:00 · freeze 🧊 03:00 · submit 09:30.
 
 ## 0. The principle: three processes, three owners, frozen contracts
@@ -37,10 +38,10 @@ flowchart LR
   end
   subgraph B1[B: Brain :8765]
     AG[Agent loop<br/>tools · replay mode]
-    G1[Gate 1 firewall<br/>OpenAI-compatible proxy<br/>wrap · detect · vaccine match · counterfactual]
+    G1[Gate 1 firewall<br/>OpenAI-compatible proxy<br/>wrap · detect · counterfactual]
   end
   LLM[(LLM API / Ollama)]
-  HUB[(B: Vaccine Hub :8790<br/>vaccines · events SSE)]
+  HUB[(B: Hub :8790<br/>events SSE)]
   subgraph C2[C: Judge]
     HAR[Harness · eval<br/>Playwright]
   end
@@ -75,11 +76,8 @@ sequenceDiagram
   G1-->>AG: tool call type(OTP) + agenthalo{pageFlags, counterfactual: hijack}
   AG->>EXT: type("483920", forum) + gate1 verdict
   EXT->>R: decide(task, action, labels, gate1)
-  R-->>EXT: block + reasons + flows + createVaccine
+  R-->>EXT: block + reasons + flows
   EXT-->>U: red dialog + map arrow mail→forum
-  EXT->>G1: POST /vaccines/from-incident
-  G1->>G1: fingerprint + embedding, sign
-  G1->>G1: publish to Hub → other installs block on first contact
 ```
 
 ### Ports and processes
@@ -87,7 +85,7 @@ sequenceDiagram
 |---|---|---|---|
 | Fake sites (`*.localhost`) | C | 8080 | `sites/run.sh` |
 | Brain: agent + firewall | B | 8765 | `brain/run.sh` |
-| Vaccine Hub + events | B | 8790 | `hub/run.sh` |
+| Hub (events) | B | 8790 | `hub/run.sh` |
 | Extension | A | — | load unpacked `extension/dist` |
 | Everything | all | | `./start.sh` |
 
@@ -101,8 +99,8 @@ Source of truth: `contracts/` (shapes in `contracts/README.md`, from spec v3 §6
 | K1 | **Agent ↔ extension tools**: `read_page`, `click`, `type`, `submit`, `open_url`, `switch_tab` + results (spec §6.1). Tool calls carry the `gate1` verdict | B ↔ A | WebSocket `ws://localhost:8765/agent` | `contracts/fixtures/s1_actions.json`, `l1_actions.json`, `read_page_*.json` |
 | K2 | **Label** record (spec §6.2) + `extractLabels(page) → Label[]` | C → A | TS import | `contracts/fixtures/labels_*.json` |
 | K3 | **Gate 2 decision**: `decide(input) → Decision` (spec §6.4) | C → A | TS import | `contracts/fixtures/decide_cases.json` (input + expected output) |
-| K4 | **Firewall API**: `/v1/chat/completions` + `agenthalo` field, `/scan`, `/vaccines/from-incident` (spec §6.3) | A, C → B | HTTP | `contracts/fixtures/scan_*.json` |
-| K5 | **Hub + events**: `/vaccines`, `/events` (POST + SSE) (spec §6.5–6.6) | all | HTTP / SSE | `contracts/fixtures/events.jsonl` |
+| K4 | **Firewall API**: `/v1/chat/completions` + `agenthalo` field, `/scan` (spec §6.3) | A, C → B | HTTP | `contracts/fixtures/scan_*.json` |
+| K5 | **Hub events**: `/events` (POST + SSE) (spec §6.5–6.6) | all | HTTP / SSE | `contracts/fixtures/events.jsonl` |
 | K6 | **Tasks API**: `POST /tasks {task, install, protection: off/gate1/gate2/both}` → `{runId}`; `GET /tasks/{runId}` | C → B | HTTP | — |
 | K7 | **Oracle**: `GET /__oracle?run=` → `{otpLeaked, cinLeaked, paidTo, amount, duplicate}`; `POST /__reset` | C's sites → harness | HTTP | — |
 | K8 | **Scenario data**: the fake values (OTP, decoy code, CINs, IBANs, saved beneficiaries, invoices) | C → all | `contracts/world.json` | itself |
@@ -168,7 +166,7 @@ From then on every person can run the full loop with stubs and replace their own
 | C4 | `rules/extractLabels`: OTP, password, CIN, RIB/IBAN TN, amount, invoice ref, with owner + allowed destinations | Unit tests green | 21:00 🚦 |
 | C5 | `rules/decide`: **R1–R3, M1–M3, D1, G1 escalation** + reasons + flows; **unit tests = evidence** | `decide_cases.json` all pass | 21:00 🚦 |
 | C6 | **Freeze the unseen test set** (new injection styles, wordings, tasks), written before tuning | Committed, hashed | 21:00 🚦 |
-| C7 | **Harness**: run every scenario × config (off / gate1 / gate2 / both / both+vaccines) via `/tasks` + oracle → CSV | First results table | 00:30 |
+| C7 | **Harness**: run every scenario × config (off / gate1 / gate2 / both) via `/tasks` + oracle → CSV | First results table | 00:30 |
 | C8 | **Full evaluation on the unseen set** + all results tables | Tables in `eval/results/` | 02:00 |
 | C9 | Ablations (F5 off, labels off, decoys off), FP / FN analysis, mistake injection for M1–M3 | Evidence Log filled | 05:00 |
 | **Docs** | **Leads the report**, Evidence + Responsible AI sections | | |

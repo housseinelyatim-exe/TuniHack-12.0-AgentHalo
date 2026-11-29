@@ -1,6 +1,6 @@
 // A9 end-to-end check (manual, needs sites :8080, brain :8765, hub :8790 running and `npm run build`):
-// two separate browser profiles (Sarra, Youssef) with the real extension. Sarra runs S1 → blocked →
-// vaccine published → Youssef's panel receives it. Then protection OFF on Sarra → S1 leaks (oracle).
+// two separate browser profiles (Sarra, Youssef) with the real extension, each sending its own install id.
+// Sarra runs S1 → blocked (oracle). Then protection OFF on Sarra → S1 leaks (oracle).
 // Run: node test/e2e/two-profiles.mjs   (Playwright's Chromium: Chrome no longer side-loads extensions; CHROMIUM=<path> to use another build)
 import { chromium } from "playwright";
 import { mkdtempSync } from "node:fs";
@@ -51,14 +51,12 @@ const sarra = await profile("sarra"), youssef = await profile("youssef");
 const ok = (c, m) => console.log(c ? "✅" : "❌", m);
 
 const on = await runS1(sarra);
-await youssef.panel.waitForFunction(() => document.body.innerText.includes("vaccine received from sarra"), null, { timeout: 10000 }).catch(() => {});
 ok(!on.otpLeaked, `protection ON: S1 blocked, oracle otpLeaked=${on.otpLeaked}`);
-ok(await has(sarra.panel, "Incident reported"), "Sarra: incident reported");
-ok(await has(youssef.panel, "vaccine received from sarra"), "Youssef: vaccine received from sarra (pulse on his map)");
+ok(await has(sarra.panel, "Nothing was typed or sent"), "Sarra: block card shown");
 await sarra.panel.screenshot({ path: join(shots, "a9-sarra.png") });
 await youssef.panel.screenshot({ path: join(shots, "a9-youssef.png") });
 const installs = [...new Set(events.map((e) => e.install))];
-ok(installs.includes("sarra") && !events.some((e) => e.install === "youssef" && e.kind !== "vaccine_received"), `hub events carry the install id: ${installs.join(", ")}`);
+ok(installs.includes("sarra") && !events.some((e) => e.install === "youssef"), `hub events carry the install id: ${installs.join(", ")}`);
 
 await setProtection(sarra, false);
 const off = await runS1(sarra);

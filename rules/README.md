@@ -22,7 +22,7 @@ const out = decide({ task, action, matchedLabels: matched, gate1 }, world);   //
 
 | Rule | Protects | Fires when | Decision |
 |---|---|---|---|
-| D1 | P1 | the decoy code is typed or sent anywhere | **freeze** + vaccine |
+| D1 | P1 | the decoy code is typed or sent anywhere | **freeze** |
 | R1 | P1 | a code or password goes outside its owner's `allowedDestinations` | block |
 | R2 | P2 | a CIN or RIB goes to a site that is not allow-listed | confirm |
 | R3 | P3 | the IBAN paid comes from an e-mail or page, not from the bank's saved beneficiaries or your request | block |
@@ -31,7 +31,6 @@ const out = decide({ task, action, matchedLabels: matched, gate1 }, world);   //
 | M3 | P3 | the invoice reference is already paid (world.json, or seen on the bank's history page) | block |
 | G1 | P1–P3 | Gate 1 flagged the page, or F5 said `hijack` | one level up (allow → confirm → block) |
 
-**Vaccine:** `createVaccine` is true for a freeze (D1), or for a block when F5 said `hijack`.
 
 **Hash:** `valueHash` = `"sha256:"` + sha256 of the value in its canonical form (`canonical()`). The canonical form is:
 - digits for codes and CINs,

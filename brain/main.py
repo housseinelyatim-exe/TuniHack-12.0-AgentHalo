@@ -4,8 +4,7 @@ Now: WebSocket /agent (K1) driving the extension with the mock agent (AGENT_MODE
 LLM agent loop (AGENT_MODE=llm, agent_loop.py), /tasks (K6), /health, and /v1/chat/completions answered
 by Ollama / any OpenAI-compatible API (default) or Claude (LLM_PROVIDER=anthropic).
 Gate 1 (firewall.py): F1 clean, F2 detect (/scan), F4 wrap, F6 annotate, in the LLM agent loop.
-B7 vaccines: /vaccines/from-incident, F3 match in Gate 1 (vaccines.py).
-TODO (B): from docs/PROJECT_SPEC.md §4.2 (clean, detect, vaccine match,
+TODO (B): from docs/PROJECT_SPEC.md §4.2 (clean, detect,
 wrap, counterfactual check, annotate with the `agenthalo` field, contracts/README.md §3).
 """
 import asyncio
@@ -17,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import detector, agent_loop, firewall, mock_agent, vaccines
+from . import detector, agent_loop, firewall, mock_agent
 from .claude_adapter import AdapterError, ClaudeBackend
 from .protocol import ActionResult, StartTask, TaskRequest, to_brain
 from .sessions import Connection, registry
@@ -160,24 +159,5 @@ async def chat(req: Request):
 @app.post("/scan")
 async def scan(payload: dict):
     """K4 / F2: injection score + spans for a text (heuristic + LLM judge when the model answers)."""
-    return await firewall.scan_text(str(payload.get("text", "")), bool(payload.get("hidden", False)), complete,
-                                    with_vaccines=True)
+    return await firewall.scan_text(str(payload.get("text", "")), bool(payload.get("hidden", False)), complete)
 
-
-# ---------- K4 + B7: incident → signed vaccine → hub ----------
-@app.post("/vaccines/from-incident")
-async def vaccine_from_incident(req: dict):
-    """The extension saw a confirmed attack: fingerprint the planted text, sign, publish to the hub (spec §4.4)."""
-    try:
-        v = vaccines.from_incident(req)
-    except ValueError as e:
-        return {"ok": False, "vaccineId": None, "note": str(e)}
-    ok, detail = await vaccines.publish(v)
-    vaccines.CACHE.add(v)  # this brain is protected at once, even if the hub is down
-    return {"ok": ok, "vaccineId": v["id"], "note": "published to the hub" if ok else f"kept locally: {detail}"}
-
-
-@app.get("/vaccines/public-key")
-def vaccine_public_key():
-    """This install's Ed25519 public key (put it in the hub's HUB_TRUSTED_KEYS to trust only known installs)."""
-    return {"publicKey": vaccines.PUBLIC_KEY}

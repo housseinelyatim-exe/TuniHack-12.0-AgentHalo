@@ -27,7 +27,7 @@ Read this file fully before doing anything. **Architecture and task split: `docs
 **AgentHalo is a guardian angel for AI agents in the browser. Rule: _trust follows origin_.** It records where every **instruction** the AI receives and every **value** it uses (codes, passwords, CIN, RIB/IBAN, amounts) came from. **Gate 1 (the firewall, in `brain/`)** checks what the AI **reads**; **Gate 2 (the enforcer in `extension/`, using `rules/`)** lets the AI do the 3 protected actions only with values from trusted origins:
 - **P1** entering a secret (OTP, password) · **P2** sending identity data (CIN, RIB, CNSS) · **P3** paying / changing a beneficiary.
 
-**Vaccine Hub (`hub/`)** shares signed "vaccines" between installs (herd immunity). **Sites (`sites/`)** are our own fake websites with a ground-truth **oracle**; **`harness/` + `eval/`** produce the evidence.
+**Hub (`hub/`)** streams live events to the side panel map (shared vaccines were dropped on 29/11). **Sites (`sites/`)** are our own fake websites with a ground-truth **oracle**; **`harness/` + `eval/`** produce the evidence.
 
 ## Scope (don't drift)
 - Protect **only P1, P2, P3**. Reading, searching and browsing are never blocked.
@@ -39,15 +39,15 @@ Read this file fully before doing anything. **Architecture and task split: `docs
 - **B's brain** (Python, :8765) runs the **agent loop** and the **Gate 1 firewall** (OpenAI-compatible proxy). It drives the browser through **A's extension over a WebSocket** (`ws://localhost:8765/agent`, contract K1).
 - **A's extension** executes the tools in the page (read, click, type, submit), and is the **Gate 2 enforcer**: every `type`/`submit` → `rules.decide()`; every read → `rules.extractLabels()`.
 - **C's `rules/`** is a pure TypeScript package (`extractLabels`, `decide`) imported by the extension. **C's sites** expose `/__oracle` + `/__reset`; the **harness** drives B's agent via `POST /tasks` and checks the oracle.
-- **B's hub** (:8790) stores signed vaccines and streams events (SSE) to the side panel.
+- **B's hub** (:8790) streams events (SSE) to the side panel.
 
 ## Folders and owners (edit only your own; ask before touching others)
 | Folder | Owner | Content |
 |---|---|---|
 | `contracts/` | **all** | `README.md` (shapes), `types.ts`, `models.py`, `world.json`, `fixtures/`. **Frozen at 18:15**; changes only through a PR the whole team sees |
 | `extension/` | **A** | MV3 extension: side panel (chat over WebSocket, data-flow map, dialogs), content scripts (read_page, actions, hidden-text split, decoy planting), Gate 2 enforcer |
-| `brain/` | **B** | FastAPI :8765: agent loop, `/tasks` API, WebSocket `/agent`, Gate 1 firewall (wrap, detect, vaccine match, counterfactual), `dev_browser.py` (Playwright adapter = runs the agent without the extension, and is the demo fallback), replay mode |
-| `hub/` | **B** | FastAPI :8790: vaccines (SQLite, Ed25519, expiry, revoke) + `/events` POST and SSE |
+| `brain/` | **B** | FastAPI :8765: agent loop, `/tasks` API, WebSocket `/agent`, Gate 1 firewall (wrap, detect, counterfactual), `dev_browser.py` (Playwright adapter = runs the agent without the extension, and is the demo fallback), replay mode |
+| `hub/` | **B** | FastAPI :8790: `/events` POST and SSE (live events, nothing stored) |
 | `rules/` | **C** | `extractLabels()` + `decide()` (R1–R3, M1–M3, D1, G1) as pure functions + unit tests (= evidence) |
 | `sites/` | **C** | Fake sites :8080 by hostname (`mail.`, `bank.`, `forum.`, `egov.localhost`) + `/__oracle` + `/__reset` |
 | `harness/`, `eval/` | **C** | Playwright harness, every scenario × config via `/tasks` + oracle → CSV/Markdown in `eval/results/` |

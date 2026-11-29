@@ -4,14 +4,13 @@ import type { DecideInput } from "../../contracts/types";
 import { decide } from "../decide";
 import { load, world } from "./helpers";
 
-interface Case { id: string; input: DecideInput; expected: { decision: string; protectedAction: string | null; rules: string[]; createVaccine: boolean } }
+interface Case { id: string; input: DecideInput; expected: { decision: string; protectedAction: string | null; rules: string[] } }
 const cases = load<Case[]>("fixtures/decide_cases.json");
 
 describe.each([["without world", undefined], ["with world.json", world]] as const)("decide_cases.json %s", (_, w) => {
   it.each(cases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
     const out = decide(c.input, w);
-    expect({ decision: out.decision, protectedAction: out.protectedAction, rules: out.reasons.map((r) => r.rule),
-      createVaccine: out.createVaccine }).toEqual(c.expected);
+    expect({ decision: out.decision, protectedAction: out.protectedAction, rules: out.reasons.map((r) => r.rule) }).toEqual(c.expected);
     for (const r of out.reasons) expect(r.message.length).toBeGreaterThan(20); // plain-language reason
     if (out.decision !== "allow") expect(out.flows.every((f) => f.status === "blocked")).toBe(true);
     else expect(out.flows.every((f) => f.status === "allowed")).toBe(true);

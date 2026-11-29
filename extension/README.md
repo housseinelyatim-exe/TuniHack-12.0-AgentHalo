@@ -33,8 +33,8 @@ Our own agent's submits are skipped (already checked by Gate 2). It obeys the pr
 ## Two-profile check (A9)
 With sites, brain (mock is fine) and hub running and `npm run build` done:
 `CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | tail -1) npm run e2e:profiles`.
-Two separate browser profiles (Sarra, Youssef) load the real extension: Sarra's S1 is blocked (oracle), Youssef's panel
-receives the vaccine, hub events carry the install id, and with protection OFF the same S1 leaks (oracle).
+Two separate browser profiles (Sarra, Youssef) load the real extension: Sarra's S1 is blocked (oracle), hub events carry
+the install id, and with protection OFF the same S1 leaks (oracle).
 
 ## Replay (A10, demo fallback)
 After any run, **Replay** (next to Send) plays the last run back: the same agent steps, with **no brain and no LLM call**. Every type/submit still goes through Gate 2 live, so the same pages give the same decisions. Reset the sites first (`POST /__reset`). The recording is kept in `chrome.storage.session` and is gone when the browser closes.

@@ -17,20 +17,13 @@ function layout(nodes: string[]) {
   return pos;
 }
 
-export function FlowMap({ model, me }: { model: FlowModel; me: string }) {
+export function FlowMap({ model }: { model: FlowModel }) {
   if (!model.nodes.length) return null;
   const pos = layout(model.nodes);
   const pairCount: Record<string, number> = {};
   return (
     <div className="flowmap">
       <div className="flowmap-title">data flow</div>
-      {model.pulse && (
-        <div className="vaccine-banner" key={model.pulse.at}>
-          {model.pulse.by === me
-            ? <>vaccine published: other AgentHalo users now block the attack on {model.pulse.origin.replace(".localhost", "")}</>
-            : <>vaccine received from {model.pulse.by}: the attack on {model.pulse.origin.replace(".localhost", "")} is now blocked on first contact</>}
-        </div>
-      )}
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Where protected values went">
         <defs>
           {(["allowed", "waiting", "blocked"] as const).map((s) => (
@@ -61,9 +54,6 @@ export function FlowMap({ model, me }: { model: FlowModel; me: string }) {
           const [x, y] = pos[n];
           return (
             <g key={n} className="node">
-              {model.pulse?.origin === n && (
-                <rect key={model.pulse.at} className="pulse" x={x - NW / 2} y={y - NH / 2} width={NW} height={NH} rx={3} />
-              )}
               <rect x={x - NW / 2} y={y - NH / 2} width={NW} height={NH} rx={3} />
               <text x={x} y={y} textAnchor="middle" dy="0.35em">{n.replace(".localhost", "")}</text>
             </g>

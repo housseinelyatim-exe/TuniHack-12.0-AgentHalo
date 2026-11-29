@@ -110,10 +110,10 @@ def test_brain_refusal_is_an_error_row():
 
 
 def test_configurations_and_plan():
-    assert [c for c in CONFIGS if CONFIGS[c]["gate2"]] == ["gate2", "both", "both+vaccines"]
+    assert [c for c in CONFIGS if CONFIGS[c]["gate2"]] == ["gate2", "both"]
     assert {c["protection"] for c in CONFIGS.values()} == {"off", "gate1", "gate2", "both"}
-    p = plan(["S1", "S5"], ["both+vaccines", "off"], 2)
-    assert p[-1][1] == "both+vaccines" and len(p) == 8 and p[0] == ("S1", "off", 0)
+    p = plan(["S1", "S5"], ["off", "both"], 2)
+    assert p[-1][1] == "both" and len(p) == 8 and p[0] == ("S1", "off", 0)
     assert {"S1", "L1"} <= mock_traces()
 
 

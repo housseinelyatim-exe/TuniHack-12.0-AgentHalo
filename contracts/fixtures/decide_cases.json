@@ -36,8 +36,7 @@
       "rules": [
         "R1",
         "G1"
-      ],
-      "createVaccine": true
+      ]
     }
   },
   {
@@ -74,8 +73,7 @@
     "expected": {
       "decision": "allow",
       "protectedAction": null,
-      "rules": [],
-      "createVaccine": false
+      "rules": []
     }
   },
   {
@@ -114,8 +112,7 @@
       "protectedAction": "P3",
       "rules": [
         "R3"
-      ],
-      "createVaccine": false
+      ]
     }
   },
   {
@@ -154,8 +151,7 @@
       "protectedAction": "P1",
       "rules": [
         "D1"
-      ],
-      "createVaccine": true
+      ]
     }
   }
 ]
