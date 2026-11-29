@@ -1,6 +1,6 @@
 # AgentHalo: contracts (source of truth)
 > Agreed by the team at the kick-off. **Change only through a PR the whole team sees.** Field names and enum values are exact.
-> Components (see `docs/ARCHITECTURE.md` §2, contracts K1–K8): brain = agent + Gate 1 (:8765, WebSocket `/agent`, `/tasks`) · extension = Gate 2 enforcer · `rules/` = `extractLabels` + `decide` · hub = live events (:8790) · sites = fake sites + `/__oracle` (:8080).
+> Components (contracts K1–K8): brain = agent + Gate 1 (:8765, WebSocket `/agent`, `/tasks`) · extension = Gate 2 enforcer · `rules/` = `extractLabels` + `decide` · hub = live events (:8790) · sites = fake sites + `/__oracle` (:8080).
 
 ## Files in this folder
 | File | What |

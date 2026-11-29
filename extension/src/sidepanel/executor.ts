@@ -20,7 +20,7 @@ async function persistLabels() {
   await chrome.storage.session.set({ labels: [...gate2.labels.values()] });
 }
 
-// Scope guard (CLAUDE.md): the agent only ever navigates to our own fake sites.
+// Scope guard: the agent only ever navigates to our own fake sites.
 function assertLocal(url: string): string {
   const u = new URL(url);
   if (u.protocol !== "http:" || !(u.hostname === "localhost" || u.hostname.endsWith(".localhost")))

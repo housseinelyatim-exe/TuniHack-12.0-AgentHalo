@@ -1,5 +1,5 @@
 // AgentHalo contracts (TypeScript). Same shapes as contracts/models.py. Source of truth with contracts/README.md.
-// Change only through a PR the whole team sees. Contract ids K1–K8 refer to docs/ARCHITECTURE.md §2.
+// Change only through a PR the whole team sees. Contract ids K1–K8 are listed in contracts/README.md.
 
 // ───────────── K1: agent ↔ extension tools, over ws://localhost:8765/agent ─────────────
 export const AGENT_WS_URL = "ws://localhost:8765/agent";

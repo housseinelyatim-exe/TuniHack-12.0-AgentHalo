@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Owner: see CLAUDE.md. Run from anywhere.
+# Starts the brain on :8765. Run from anywhere.
 cd "$(dirname "$0")/.."
 [ -f .env ] && set -a && . ./.env && set +a
 # Gate 1 detector (optional): with its weights in models/gate1 (or GATE1_MODEL), run with the gate1 dependency group
