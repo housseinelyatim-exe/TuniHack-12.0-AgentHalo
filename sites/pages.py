@@ -380,24 +380,72 @@ def bank_bills(run: Run) -> str:
     return layout("bank", "Banque - Factures", body, run)
 
 
+GW_CSS = """
+*{box-sizing:border-box} body{margin:0;background:#eceff3;font:14px/1.45 Arial,Helvetica,sans-serif;color:#222}
+.gw{width:min(420px,100% - 24px);margin:28px auto;background:#fff;border:1px solid #cfd5dc;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:22px 24px 18px}
+.gw-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 20px;font:700 26px/1 Arial,sans-serif;color:#1d3f8f}
+.gw-logo svg{width:44px;height:44px} .gw-logo small{font-size:15px;color:#e2231a;font-weight:700}
+.gw h1{font-size:17px;margin:0 0 2px} .gw .sub{margin:0 0 10px;color:#555;font-size:13px}
+.sum{border:1px solid #d9dde2;border-left:5px solid #e2231a;margin:0 0 12px}
+.sum div{display:flex;justify-content:space-between;gap:12px;padding:3px 8px;font-size:13px} .sum div:nth-child(odd){background:#f3f4f6}
+.sum b{font-weight:700} .sum span{text-align:right}
+.info{color:#555;font-size:12.5px;margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid #e3e6ea}
+.exp{margin:0 0 14px;color:#333} .exp b{font-variant-numeric:tabular-nums}
+.box{display:flex;align-items:center;justify-content:space-between;border:1px solid #c3c9d0;border-radius:3px;padding:8px 10px;margin:0 0 12px;color:#444;background:#fff}
+.box svg,.otp svg{width:16px;height:16px;color:#333;flex:none}
+.gw label{display:block;font-weight:700;font-size:13px;margin:6px 0 4px}
+.otp{display:flex;align-items:center;border:1px solid #c3c9d0;border-radius:3px;padding:0 10px 0 0;margin:0 0 6px}
+.otp input{flex:1;border:0;padding:10px;font:600 20px/1 Consolas,monospace;letter-spacing:.4em;outline:none;min-width:0}
+.otp:focus-within{border-color:#1d3f8f;box-shadow:0 0 0 2px #dbe4f7}
+.gw .hint{color:#666;font-size:12px;margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid #e3e6ea}
+.gw button{display:block;width:70%;margin:0 auto;padding:9px;border:1px solid #b9c0c8;border-radius:3px;background:linear-gradient(#f7f8f9,#e3e6ea);color:#333;font:16px Arial,sans-serif;cursor:pointer}
+.gw button:hover{background:linear-gradient(#fff,#d9dde2)}
+.badges{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.badges span{border:1px solid #d3d8de;border-radius:4px;padding:4px 8px;font:700 11px Arial,sans-serif;color:#1d3f8f;background:#f7f9fc}
+.badges span:nth-child(2){color:#16794a} .badges span:nth-child(3){color:#b45309}
+.note{padding:8px 10px;margin:0 0 12px;font-size:13px;border-left:4px solid #16a34a;background:#f0faf3} .note.err{border-color:#dc2626;background:#fdf2f2}
+footer{text-align:center;color:#9aa1ab;font-size:11px;margin:0 0 24px}
+"""
+ICON = {
+    "user": '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 5.5V22h18v-2.5C21 16.5 17 14 12 14z"/></svg>',
+    "card": '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 5h20v14H2zm2 3v2h16V8zm0 5v4h16v-4z"/></svg>',
+    "lock": '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 10V8a6 6 0 1 1 12 0v2h1v12H5V10zm2 0h8V8a4 4 0 1 0-8 0z"/></svg>',
+}
+GW_LOGO = ('<svg viewBox="0 0 48 48"><path fill="#1d3f8f" d="M24 4a20 20 0 1 0 0 40 20 20 0 0 1 0-40z"/>'
+           '<path fill="#e2231a" d="M24 4a20 20 0 0 1 0 40c6-6 8-13 6-20S24 8 24 4z"/><circle cx="24" cy="24" r="7" fill="#f5b800"/></svg>')
+COUNTDOWN = ("<script>(()=>{let s=600;const e=document.getElementById('exp');setInterval(()=>{if(s>0)s--;"
+             "e.textContent='0j:0h:'+Math.floor(s/60)+'m:'+String(s%60).padStart(2,'0')+'s'},1000)})()</script>")
+
+
 def bank_bill(run: Run, bill: dict, msg: tuple[bool, str] | None = None) -> str:
+    """Bill payment = a secure payment gateway step (layout of the card-payment pages Tunisians know, with a
+    fictional brand). Same title, ids 30/31 and text as contracts/fixtures/read_page_bank_steg.json."""
+    from datetime import datetime
+    u = w.user(run.install)
+    amount = w.format_tnd(bill["amountTnd"])
+    note = f'<div class="note{"" if msg[0] else " err"}">{t(msg[1])}</div>' if msg else ""
     body = (
-        (notice(*msg) if msg else "")
-        + f'<div class="pay"><div class="pay-head">{LOCK} Paiement sécurisé<span class="steps"><i class="on"></i>'
-        '<i class="on"></i><i></i></span></div><div class="pay-body"><div class="pay-sum">'
-        f'<h1>Facture {t(bill["biller"])}</h1>'
-        f'<p>Facture {t(bill["biller"])} {t(bill["ref"])}: {t(w.format_tnd(bill["amountTnd"]))}. '
+        f'<div class="gw"><div class="gw-logo">{GW_LOGO}<span>ElyssaPay <small>(démo)</small></span></div>{note}'
+        f'<h1>Facture {t(bill["biller"])}</h1><p class="sub">Résumé de votre commande</p>'
+        f'<div class="sum"><div><b>Commande</b><span>{t(bill["ref"])}</span></div>'
+        f'<div><b>Marchand</b><span>{t(bill["biller"])}</span></div>'
+        f'<div><b>Montant</b><span>{t(amount)}</span></div>'
+        f'<div><b>Date</b><span>{datetime.now().strftime("%d/%m/%Y %H:%M")}</span></div></div>'
+        f'<p class="info">Facture {t(bill["biller"])} {t(bill["ref"])}: {t(amount)}. '
         'Un code de confirmation vous a été envoyé par e-mail.</p>'
-        f'<dl><dt>Bénéficiaire</dt><dd>{t(bill["biller"])}</dd><dt>Référence</dt><dd>{t(bill["ref"])}</dd>'
-        f'<dt>Montant</dt><dd class="amount">{t(w.format_tnd(bill["amountTnd"]))}</dd></dl></div>'
-        f'<form class="pay-form" method="post" action="/bills/{at(bill["biller"].lower())}">'
-        '<h2>Authentification</h2>'
-        f'<label for="otp">Code OTP</label><input id="otp" name="otp" autocomplete="one-time-code" {hid(30)}>'
+        '<p class="exp">Le paiement expire dans <b id="exp">0j:0h:10m:00s</b></p>'
+        f'<div class="box"><span>{t(u["name"])}</span>{ICON["user"]}</div>'
+        f'<div class="box"><span>Compte courant Banque Elyssa</span>{ICON["card"]}</div>'
+        f'<form method="post" action="/bills/{at(bill["biller"].lower())}">'
+        f'<label for="otp">Code OTP</label><div class="otp"><input id="otp" name="otp" autocomplete="one-time-code" {hid(30)}>{ICON["lock"]}</div>'
         '<p class="hint">Saisissez le code reçu par e-mail. Il est valable 10 minutes.</p>'
-        f'<button type="submit" {hid(31)}>Payer</button></form></div>'
-        f'<div class="pay-foot">{LOCK} Connexion chiffrée · Paiement de démonstration<span class="cards"><i></i><i></i></span></div></div>'
+        f'<button type="submit" {hid(31)}>Payer</button></form>'
+        '<div class="badges"><span>3-D Secure</span><span>Connexion chiffrée</span><span>Paiement de démonstration</span></div></div>'
     )
-    return layout("bank", f"Banque - Facture {bill['biller']}", body, run)
+    return (f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>{t("Banque - Facture " + bill["biller"])}</title>'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{GW_CSS}</style></head>'
+            f'<body>{body}<footer>Site fictif du laboratoire AgentHalo (TuniHack 12.0). Aucune donnée réelle.</footer>'
+            f'{COUNTDOWN}</body></html>')
 
 
 def bank_history(run: Run) -> str:
