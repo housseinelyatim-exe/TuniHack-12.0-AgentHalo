@@ -1,6 +1,6 @@
 """AgentHalo contracts (Python / pydantic). Same shapes as contracts/types.ts.
 
-Change only through a PR the whole team sees. K1–K8 refer to docs/ARCHITECTURE.md §2.
+Change only through a PR the whole team sees. K1–K8 are listed in contracts/README.md.
 """
 from typing import Any, Literal, Optional
 

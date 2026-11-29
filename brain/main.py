@@ -4,8 +4,6 @@ Now: WebSocket /agent (K1) driving the extension with the mock agent (AGENT_MODE
 LLM agent loop (AGENT_MODE=llm, agent_loop.py), /tasks (K6), /health, and /v1/chat/completions answered
 by Ollama / any OpenAI-compatible API (default) or Claude (LLM_PROVIDER=anthropic).
 Gate 1 (firewall.py): F1 clean, F2 detect (/scan), F4 wrap, F6 annotate, in the LLM agent loop.
-TODO (B): from docs/PROJECT_SPEC.md §4.2 (clean, detect,
-wrap, counterfactual check, annotate with the `agenthalo` field, contracts/README.md §3).
 """
 import asyncio
 import logging

@@ -2,7 +2,6 @@
 
 POST /events publishes an event; GET /events streams them (Server-Sent Events). Events are live only, never
 stored, and carry previews only (no secret values, no page contents).
-Shared vaccines (herd immunity) were dropped on 29/11; see docs/PROJECT_SPEC.md §4.4.
 """
 import asyncio
 import json
