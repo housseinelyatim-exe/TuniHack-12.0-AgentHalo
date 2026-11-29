@@ -97,3 +97,6 @@ button { cursor: pointer; }
   animation: vaccine-pulse 1.2s ease-out 3; opacity: 0; }
 @keyframes vaccine-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.45); } }
 @keyframes vaccine-in { 0%, 30% { background: var(--green-dim); } 100% { background: transparent; } }
+.composer .replay { border-color: var(--line); color: var(--ink-2); font-weight: 500; }
+.composer .replay:hover:not(:disabled) { border-color: var(--ink-2); color: var(--ink); }
+.decision .next { margin: 8px 0 0; padding-top: 7px; border-top: 1px dashed var(--line); color: var(--ink); font-size: 13px; }

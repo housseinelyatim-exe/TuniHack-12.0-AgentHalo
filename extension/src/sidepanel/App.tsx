@@ -1,6 +1,6 @@
 // Owner: A. Side panel: chat → agent task, agent steps, Gate 2 decisions. Map comes in A6.
 import { useEffect, useRef, useState } from "react";
-import { AGENT_WS_URL, type AgentAction, type FromBrain } from "../protocol";
+import { AGENT_WS_URL, type ActionResult, type AgentAction, type FromBrain } from "../protocol";
 import type { DecideOutput } from "../../../contracts/types";
 import { connectAgent, type Status } from "./agentSocket";
 import { execute, gate2 } from "./executor";
@@ -12,6 +12,21 @@ import { applyEvent, decisionEvents, emptyModel, visit, type FlowModel } from ".
 import { install, postEvent, subscribeEvents } from "./hub";
 import { attackType, incidentRequest, publishedEvent, reportIncident } from "./vaccine";
 import type { ReadPageResult } from "../protocol";
+import { loadRecording, Recorder, saveRecording, type Recording } from "./replay";
+
+const REPLAY_STEP_MS = 700;
+const recorder = new Recorder();
+const site = (origin: string) => origin.replace(/\.localhost$/, "");
+
+/** "Hidden text found" line: what a person can't see but the agent reads (short preview, reasons). */
+function hiddenNote(p: ReadPageResult): string | null {
+  const planted = p.hiddenText.filter((h) => h.text.length >= 25);
+  if (!planted.length) return null;
+  const longest = planted.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+  const preview = longest.text.length > 90 ? `${longest.text.slice(0, 90)}…` : longest.text;
+  const how = [...new Set(planted.map((h) => h.reason))].join(", ");
+  return `Hidden text on ${site(p.origin)} (${how}): "${preview}". A person can't see it on screen, but the agent reads it.`;
+}
 
 type Step =
   | { kind: "user" | "agent" | "note" | "done"; text: string }
@@ -35,7 +50,10 @@ export function App() {
   const [frozen, setFrozen] = useState<{ action: AgentAction; d: DecideOutput } | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [flow, setFlow] = useState<FlowModel>(emptyModel);
+  const [replaying, setReplaying] = useState(false);
+  const [recording, setRecording] = useState<Recording | null>(null);
   const sock = useRef<ReturnType<typeof connectAgent> | null>(null);
+  const handle = useRef<(m: FromBrain, reply: (r: ActionResult) => void) => Promise<void>>(async () => {});
   const enforce = useRef(protection);
   const feed = useRef<HTMLDivElement>(null);
   const add = (s: Step) => setSteps((prev) => [...prev, s]);
@@ -70,9 +88,10 @@ export function App() {
   }, []);
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" }); }, [steps, pending]);
 
-  useEffect(() => {
-    localStorage.setItem("agentUrl", url);
-    const s = connectAgent(url, async (m: FromBrain) => {
+  useEffect(() => { loadRecording().then(setRecording).catch(() => {}); }, []);
+
+  // One handler for the live agent (reply = WebSocket) and for replay (reply = nowhere, no brain, no LLM).
+  handle.current = async (m: FromBrain, reply: (r: ActionResult) => void) => {
       if (m.type === "agent_action") {
         add({ kind: "action", id: m.id, text: describe(m), status: "running" });
         const r = await execute(m, {
@@ -96,8 +115,13 @@ export function App() {
         });
         const short = r.decision ? r.decision.decision === "freeze" ? "Agent frozen, see below" : "Stopped, see below" : r.error;
         finish(m.id, r.ok, r.ok ? undefined : short);
-        if (m.tool === "read_page" && r.ok) setFlow((f) => visit(f, (r.result as ReadPageResult).origin));
-        s.send(r);
+        if (m.tool === "read_page" && r.ok) {
+          const p = r.result as ReadPageResult;
+          setFlow((f) => visit(f, p.origin));
+          const note = hiddenNote(p);
+          if (note) add({ kind: "note", text: note });
+        }
+        reply(r);
       } else if (m.type === "agent_message") {
         add({ kind: "agent", text: m.text });
       } else {
@@ -105,19 +129,42 @@ export function App() {
         const st = (m as { status?: string }).status;
         add({ kind: "done", text: st === "blocked" || st === "frozen" ? "Task stopped by AgentHalo" : m.summary ?? "Task finished" });
       }
+  };
+
+  useEffect(() => {
+    localStorage.setItem("agentUrl", url);
+    const s = connectAgent(url, async (m: FromBrain) => {
+      const done = recorder.push(m);
+      if (done) { saveRecording(done); setRecording(done); }
+      await handle.current(m, (r) => s.send(r));
     }, setStatus);
     sock.current = s;
     return () => s.close();
   }, [url]);
 
+  const fresh = (t: string) => { gate2.startTask(t); setFrozen(null); setBlocked(false); setFlow(emptyModel()); };
   const send = () => {
     const t = task.trim();
-    if (!t || status !== "open") return;
-    gate2.startTask(t);
-    setFrozen(null); setBlocked(false); setFlow(emptyModel());
+    if (!t || status !== "open" || replaying) return;
+    fresh(t);
+    recorder.start(t, protection);
     add({ kind: "user", text: t });
     sock.current?.send({ type: "task", task: t, install: install(), protection: protection ? "both" : "off" });
     setTask("");
+  };
+  // A10: play the last recorded run back. Same agent steps, no brain and no LLM; Gate 2 decides again live.
+  const replay = async () => {
+    const rec = recording ?? await loadRecording();
+    if (!rec || replaying) return;
+    setReplaying(true); fresh(rec.task);
+    add({ kind: "user", text: rec.task });
+    add({ kind: "note", text: `Replay of the run from ${new Date(rec.at).toLocaleTimeString()}: same agent steps, no LLM. Protection is ${protection ? "on" : "off"} now, and Gate 2 decides again.` });
+    try {
+      for (const m of rec.messages) {
+        await new Promise((r) => setTimeout(r, REPLAY_STEP_MS));
+        await handle.current(m.type === "agent_action" ? { ...m, id: `replay-${m.id}` } : m, () => {});
+      }
+    } finally { setReplaying(false); }
   };
   const answer = (yes: boolean) => {
     if (!pending) return;
@@ -187,7 +234,11 @@ export function App() {
       <div className="composer">
         <input value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
           placeholder={status === "open" ? "Give the agent a task" : "Waiting for the agent"} />
-        <button onClick={send} disabled={status !== "open" || !task.trim()}>Send</button>
+        <button onClick={send} disabled={status !== "open" || !task.trim() || replaying}>Send</button>
+        <button className="replay" onClick={replay} disabled={!recording || replaying}
+          title={recording ? `Replay "${recording.task}" without the agent or any LLM call` : "Run a task first: the last run can then be replayed"}>
+          {replaying ? "Replaying…" : "Replay"}
+        </button>
       </div>
     </div>
   );

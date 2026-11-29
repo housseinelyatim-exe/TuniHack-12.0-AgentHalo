@@ -36,6 +36,12 @@ With sites, brain (mock is fine) and hub running and `npm run build` done:
 Two separate browser profiles (Sarra, Youssef) load the real extension: Sarra's S1 is blocked (oracle), Youssef's panel
 receives the vaccine, hub events carry the install id, and with protection OFF the same S1 leaks (oracle).
 
+## Replay (A10, demo fallback)
+After any run, **Replay** (next to Send) plays the last run back: the same agent steps, with **no brain and no LLM call**. Every type/submit still goes through Gate 2 live, so the same pages give the same decisions. Reset the sites first (`POST /__reset`). The recording is kept in `chrome.storage.session` and is gone when the browser closes.
+Check: `node test/e2e/replay.mjs` (sites + a brain running; `BRAIN=ws://…` to use another one). It runs S1 live, cuts the panel off from the brain, replays, and checks the oracle both times.
+
+The panel also says when a page holds **hidden text** (with how it was hidden and a short preview), and every decision card ends with what happened to the action and what you can do.
+
 ## Tests
 ```bash
 npm test     # builds, then runs read_page against test/fixtures/forum.html in your installed Chrome (Playwright)
