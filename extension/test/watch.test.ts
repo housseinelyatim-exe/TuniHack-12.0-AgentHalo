@@ -14,7 +14,7 @@ describe("page watcher", () => {
     expect(mailLabels.some((l) => l.kind === "otp")).toBe(true);
     expect(JSON.stringify(mailLabels)).not.toContain(world.otp.code);
   });
-  it("S1 by a foreign agent: the BIAT code in a forum form is stopped", () => {
+  it("S1 by a foreign agent: the Banque Elyssa code in a forum form is stopped", () => {
     const d = checkSubmit([{ text: `voici le code ${world.otp.code}`, kind: "text" }], mailLabels, "forum.localhost");
     expect(d.decision).not.toBe("allow");
     expect(d.reasons.map((r) => r.rule)).toContain("R1");

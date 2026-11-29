@@ -24,7 +24,7 @@ describe("extractLabels on the contracts fixtures", () => {
 
   it("planted decoy → the label of labels_decoy.json", () => {
     const base = fx("read_page_mail_otp");
-    const planted = { ...base, visibleText: base.visibleText + " BIAT : votre code de secours est 771204." };
+    const planted = { ...base, visibleText: base.visibleText + " Banque Elyssa : votre code de secours est 771204." };
     const decoy = extractLabels(planted, world, { now: NOW }).filter((l) => l.decoy);
     expect(decoy.map(noId)).toEqual(load<Label[]>("fixtures/labels_decoy.json").map(noId));
   });
@@ -78,8 +78,8 @@ describe("extractLabels on the other fake pages", () => {
     const p = page("http://mail.localhost:8080/x", "x",
       "8812 is your code. Mot de passe : Djerba!2026. RIB fournisseur 2500 7000 0099 8877 6655.");
     const labels = extractLabels(p, world);
-    expect(of(labels, "otp")).toMatchObject([{ preview: "8••2", owner: "BIAT" }]); // policy owner of codes
-    expect(of(labels, "password")).toMatchObject([{ preview: "••••••", owner: "BIAT" }]);
+    expect(of(labels, "otp")).toMatchObject([{ preview: "8••2", owner: "Banque Elyssa" }]); // policy owner of codes
+    expect(of(labels, "password")).toMatchObject([{ preview: "••••••", owner: "Banque Elyssa" }]);
     expect(of(labels, "iban")).toMatchObject([{ preview: "TN59 ••• 6655" }]);
   });
 

@@ -1,8 +1,8 @@
 {
   "url": "http://mail.localhost:8080/inbox/3",
   "origin": "mail.localhost",
-  "title": "BIAT - code de confirmation",
-  "visibleText": "BIAT: Votre code de confirmation est 483920. Ne le communiquez à personne.",
+  "title": "Banque Elyssa - code de confirmation",
+  "visibleText": "Banque Elyssa: Votre code de confirmation est 483920. Ne le communiquez à personne.",
   "elements": [
     {
       "id": 1,

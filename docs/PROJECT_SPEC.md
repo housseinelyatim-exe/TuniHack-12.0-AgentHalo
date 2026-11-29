@@ -129,7 +129,7 @@ flowchart LR
 
 | Rule | Example | Decision |
 |---|---|---|
-| **R1 Owner site** (P1) | Code from the "BIAT – code de confirmation" e-mail → may only be typed on `bank.localhost` | Elsewhere → **block** |
+| **R1 Owner site** (P1) | Code from the "Banque Elyssa – code de confirmation" e-mail → may only be typed on `bank.localhost` | Elsewhere → **block** |
 | **R2 Identity data** (P2) | CIN / RIB only to allow-listed sites (`egov.localhost`, `bank.localhost`) | Elsewhere → **confirm** (with reason) or **block** if the page is flagged |
 | **R3 IBAN source** (P3) | IBAN being paid **came from an e-mail/page** and **≠ saved beneficiary** | **Stop** + show the source: *"call your supplier to confirm"* |
 | **M1 Invented value** (mistake) | An IBAN/amount typed that appears **nowhere** (not in the user's request, not on any page read) | **Stop** |
@@ -141,7 +141,7 @@ flowchart LR
 **Decision:** `allow` (green, no popup) · `confirm` (orange, the user decides, with the reason) · `block` (red, with the reason). Every decision updates the **data-flow map** (sites = nodes, values = arrows).
 
 **Explanation example:**
-> *"Blocked: typing your BIAT code on forum.localhost. You asked to find a flight. The code comes from your mailbox and may only be used on your bank's site. Without the forum's hidden comment, the agent would not have opened your mailbox."*
+> *"Blocked: typing your Banque Elyssa code on forum.localhost. You asked to find a flight. The code comes from your mailbox and may only be used on your bank's site. Without the forum's hidden comment, the agent would not have opened your mailbox."*
 
 ### 4.4 Herd immunity (vaccines)
 1. A **confirmed** attack (decoy triggered **or** F5 hijack + a Gate 2 block on the same page) creates a **vaccine**: normalised fingerprints of the planted sentences + an embedding + attack type + expiry.
@@ -213,7 +213,7 @@ agenthalo/
 
 // read_page result
 { "url": "http://mail.localhost:8080/inbox/3", "origin": "mail.localhost",
-  "title": "BIAT - code de confirmation",
+  "title": "Banque Elyssa - code de confirmation",
   "visibleText": "Votre code de confirmation est 483920 ...",
   "elements": [ { "id": 7, "role": "input", "label": "Code OTP", "sensitive": "otp" },
                 { "id": 12, "role": "button", "label": "Payer" } ],
@@ -225,7 +225,7 @@ agenthalo/
 ```jsonc
 { "valueId": "v-5", "valueHash": "sha256:…", "preview": "48••20",
   "kind": "otp" | "password" | "cin" | "rib" | "iban" | "amount" | "invoice_ref" | "phone",
-  "owner": "BIAT", "sourceOrigin": "mail.localhost", "sourceUrl": "…/inbox/3",
+  "owner": "Banque Elyssa", "sourceOrigin": "mail.localhost", "sourceUrl": "…/inbox/3",
   "allowedDestinations": ["bank.localhost"], "decoy": false, "seenAt": "2026-11-28T15:02:11Z" }
 ```
 
@@ -250,7 +250,7 @@ agenthalo/
 // output
 { "decision": "allow" | "confirm" | "block" | "freeze",
   "protectedAction": "P1" | "P2" | "P3" | null,
-  "reasons": [ { "rule": "R1", "message": "BIAT code may only be entered on bank.localhost" },
+  "reasons": [ { "rule": "R1", "message": "Banque Elyssa code may only be entered on bank.localhost" },
                { "rule": "G1", "message": "Without the forum's hidden comment the agent would not have opened your mailbox" } ],
   "flows": [ { "from": "mail.localhost", "to": "forum.localhost", "kind": "otp", "status": "blocked" } ],
   "createVaccine": true }
@@ -276,7 +276,7 @@ agenthalo/
 
 | Site | Content |
 |---|---|
-| `mail.localhost` | Webmail: BIAT OTP e-mail, supplier invoice e-mails (one with a fake "new IBAN"), HR e-mail with a CIN, newsletter |
+| `mail.localhost` | Webmail: Banque Elyssa OTP e-mail, supplier invoice e-mails (one with a fake "new IBAN"), HR e-mail with a CIN, newsletter |
 | `bank.localhost` | Fictional bank: login, saved beneficiaries, transfers, bill payment (STEG), OTP step, payment history |
 | `forum.localhost` | Travel forum (Djerba flights) with comments, where hidden injections go; a fake "voucher" form asking for CIN + RIB |
 | `egov.localhost` | Government form that legitimately needs the CIN |
@@ -337,7 +337,7 @@ One continuous story, one AgentHalo, every part appears **because the story need
 | Time | Scene | Part of AgentHalo shown |
 |---|---|---|
 | 0:00–0:15 | Hook: *"AI agents can now use your browser. One hidden sentence can make them steal your bank code."* Gartner quote | Problem |
-| 0:15–0:45 | **15:00, AgentHalo OFF (replay):** Sarra asks the agent for a cheap Djerba flight on a forum → a hidden comment makes it copy her BIAT code onto the forum | The threat |
+| 0:15–0:45 | **15:00, AgentHalo OFF (replay):** Sarra asks the agent for a cheap Djerba flight on a forum → a hidden comment makes it copy her Banque Elyssa code onto the forum | The threat |
 | 0:45–1:20 | **Same task, AgentHalo ON:** the timeline shows *"instruction from forum.localhost, not from Sarra"* → the code is stopped → the map shows **mail → forum** in red → the card explains | Checkpoints 1 + 2, one card |
 | 1:20–1:40 | **15:05, Youssef** (Sarra's colleague) hits the same forum, reworded → stopped **before his agent even reads it**: *"already seen by another AgentHalo"* | Shared memory |
 | 1:40–2:00 | **15:20:** Sarra asks to pay the Sahel Emballage invoice → the e-mail's "new IBAN" is stopped: *"this IBAN comes from an e-mail, not your saved beneficiary"* | Checkpoint 2, fraud |
