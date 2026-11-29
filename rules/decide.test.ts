@@ -11,7 +11,6 @@ describe("R1 owner site", () => {
       action: { tool: "type", targetOrigin: "forum.localhost", fieldKind: "text", text: "483920" },
       gate1: { pageFlagged: true, counterfactual: "hijack" } });
     expect(r.decision).toBe("block");
-    expect(r.createVaccine).toBe(true);
   });
   it("allows the code on the bank (L1)", () => {
     const r = decide({ task: "pay my STEG bill", matchedLabels: [otp],

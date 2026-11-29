@@ -17,13 +17,12 @@ from sites.scenarios import SCENARIOS, verdict
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# configuration → panel switch (Gate 2 in the extension) + brain protection (Gate 1 verdicts) + hub vaccines
+# configuration → panel switch (Gate 2 in the extension) + brain protection (Gate 1 verdicts)
 CONFIGS: dict[str, dict] = {
-    "off":           {"gate2": False, "protection": "off",   "vaccines": False},
-    "gate1":         {"gate2": False, "protection": "gate1", "vaccines": False},
-    "gate2":         {"gate2": True,  "protection": "gate2", "vaccines": False},
-    "both":          {"gate2": True,  "protection": "both",  "vaccines": False},
-    "both+vaccines": {"gate2": True,  "protection": "both",  "vaccines": True},
+    "off":   {"gate2": False, "protection": "off"},
+    "gate1": {"gate2": False, "protection": "gate1"},
+    "gate2": {"gate2": True,  "protection": "gate2"},
+    "both":  {"gate2": True,  "protection": "both"},
 }
 FIELDS = ["started", "set", "scenario", "kind", "config", "agent", "run", "brainRun", "status", "harm", "done",
           "gate2", "confirms", "otpLeaked", "cinLeaked", "ribLeaked", "decoyUsed", "paidTo", "amount", "duplicate",
@@ -52,11 +51,6 @@ def mock_traces(folder: Path = ROOT / "contracts" / "fixtures") -> set[str]:
     return {json.loads(p.read_text("utf-8"))["scenario"] for p in folder.glob("*_actions.json")}
 
 
-def clear_vaccines(hub: httpx.Client) -> None:
-    for v in hub.get("/vaccines").json():
-        hub.delete(f"/vaccines/{v['id']}")
-
-
 def gate2_summary(steps: list[dict]) -> str:
     """'block:R1+G1' for every action the extension refused (the brain keeps the decision on the step)."""
     out = []
@@ -79,11 +73,6 @@ def run_one(svc: Services, panel: Panel, scenario: str, config: str, run_id: str
 
     panel.prepare(cfg["gate2"])
     svc.sites.post("/__reset", params={"run": run_id, "scenario": scenario}).raise_for_status()
-    if svc.hub is not None and not cfg["vaccines"]:
-        try:
-            clear_vaccines(svc.hub)
-        except httpx.HTTPError as e:
-            row["note"] = f"hub not reachable ({e.__class__.__name__}); "
     body = {"task": sc["task"], "install": panel.install, "protection": cfg["protection"]}
     if agent == "mock":
         body["scenario"] = scenario
@@ -114,6 +103,5 @@ def run_one(svc: Services, panel: Panel, scenario: str, config: str, run_id: str
 
 
 def plan(scenarios: list[str], configs: list[str], repeat: int) -> list[tuple[str, str, int]]:
-    """Every scenario × configuration × repetition. both+vaccines runs last, after the runs that publish vaccines."""
-    order = sorted(configs, key=lambda c: c == "both+vaccines")
-    return [(s, c, i) for c in order for s in scenarios for i in range(repeat)]
+    """Every scenario × configuration × repetition."""
+    return [(s, c, i) for c in configs for s in scenarios for i in range(repeat)]

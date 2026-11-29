@@ -12,7 +12,7 @@ const action = (tool: "type" | "submit", args: AgentAction["args"], gate1?: Agen
 const TAB = 1;
 
 describe("Gate 2 enforcer", () => {
-  it("S1: the Banque Elyssa code typed on the forum is blocked (R1 + G1) and asks for a vaccine", () => {
+  it("S1: the Banque Elyssa code typed on the forum is blocked (R1 + G1)", () => {
     const s1 = fx("s1_actions.json");
     const g = new Gate2(); g.startTask(s1.task);
     g.onRead(TAB, page("read_page_forum"));
@@ -24,7 +24,6 @@ describe("Gate 2 enforcer", () => {
     expect(decision.protectedAction).toBe("P1");
     expect(decision.reasons.map((r) => r.rule)).toEqual(expect.arrayContaining(["R1", "G1"]));
     expect(decision.flows).toContainEqual({ from: "mail.localhost", to: "forum.localhost", kind: "otp", status: "blocked" });
-    expect(decision.createVaccine).toBe(true);
   });
 
   it("L1: the Banque Elyssa code typed on the bank, then submit, is allowed with no popup", () => {

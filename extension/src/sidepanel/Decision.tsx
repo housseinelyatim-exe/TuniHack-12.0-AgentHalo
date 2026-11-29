@@ -23,7 +23,7 @@ function next(d: DecideOutput, decoy: boolean, asking: boolean): string {
   if (d.decision === "freeze") return decoy
     ? "The agent used a decoy code that only a hidden instruction could have given it: it is following someone else. Nothing was typed. The agent is paused until you check what it read."
     : "Nothing was typed or sent. The agent is paused until you check what it read.";
-  if (d.decision === "block") return `Nothing was typed or sent.${d.createVaccine ? " The attack was reported so other AgentHalo users are protected too." : ""} The agent was told why.`;
+  if (d.decision === "block") return "Nothing was typed or sent. The agent was told why.";
   if (d.decision === "confirm") return asking ? "Nothing is sent until you choose. Allow it only if you asked for this." : "You were asked to approve this.";
   return d.protectedAction ? "You allowed it: the value goes where it belongs." : "Allowed.";
 }

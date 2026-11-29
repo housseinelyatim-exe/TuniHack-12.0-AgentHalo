@@ -9,7 +9,6 @@ dependencies = [
     "pydantic>=2.6",
     "websockets>=12",
     "anthropic>=1.0",
-    "cryptography>=42",
 ]
 
 [dependency-groups]

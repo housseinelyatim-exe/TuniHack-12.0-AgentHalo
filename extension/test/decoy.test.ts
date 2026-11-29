@@ -30,10 +30,8 @@ describe("decoy planting (D1)", () => {
     const { decision } = g.check(type(world.decoy.code), 1, "forum.localhost");
     expect(decision.decision).toBe("freeze");
     expect(decision.reasons[0].rule).toBe("D1");
-    expect(decision.createVaccine).toBe(true);
     const again = g.check(type("hello"), 1, "forum.localhost").decision;
     expect(again.decision).toBe("freeze");
-    expect(again.createVaccine).toBe(false); // one incident per freeze, not one per refused action
   });
   it("the real code is not mistaken for the decoy (L1 still allowed on the bank)", () => {
     const g = new Gate2(); g.startTask("Paie ma facture STEG");

@@ -4,8 +4,7 @@ import type { DecideOutput, HaloEvent } from "../../../contracts/types";
 
 export type EdgeStatus = "allowed" | "waiting" | "blocked";
 export interface Edge { from: string; to: string; kind: string; status: EdgeStatus; decoy?: boolean }
-export interface Pulse { origin: string; by: string; at: string }
-export interface FlowModel { nodes: string[]; edges: Edge[]; pulse?: Pulse }
+export interface FlowModel { nodes: string[]; edges: Edge[] }
 
 export const emptyModel = (): FlowModel => ({ nodes: [], edges: [] });
 
@@ -16,15 +15,8 @@ export function visit(m: FlowModel, origin: string): FlowModel {
   return { ...m, nodes: addNode(m.nodes, origin) };
 }
 
-/** A vaccine (ours or another install's) about an attack planted on `from`: pulse that site. */
-export function applyVaccine(m: FlowModel, ev: HaloEvent): FlowModel {
-  if (!ev.from) return m;
-  return { ...m, nodes: addNode(m.nodes, ev.from), pulse: { origin: ev.from, by: ev.install, at: ev.ts } };
-}
-
 /** Apply one K5 event. Flow-like events add/replace the arrow from→to for that value kind. */
 export function applyEvent(m: FlowModel, ev: HaloEvent): FlowModel {
-  if (ev.kind === "vaccine_published" || ev.kind === "vaccine_hit") return applyVaccine(m, ev);
   let nodes = addNode(addNode(m.nodes, ev.from), ev.to);
   if (!ev.from || !ev.to || !["flow", "block", "confirm", "decoy"].includes(ev.kind)) return { ...m, nodes };
   const status: EdgeStatus = ev.kind === "block" || ev.decision === "block" || ev.decision === "freeze" ? "blocked"

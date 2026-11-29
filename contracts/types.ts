@@ -69,27 +69,19 @@ export interface DecideOutput {
   protectedAction: ProtectedAction;
   reasons: { rule: string; message: string }[];
   flows: Flow[];
-  createVaccine: boolean;
 }
 
 // ───────────── K4: firewall API (brain :8765) ─────────────
-export interface PageFlag { origin: string; injectionScore: number; spans: [number, number][]; vaccineMatch: string | null }
+export interface PageFlag { origin: string; injectionScore: number; spans: [number, number][] }
 export interface AgentHaloAnnotation { // extra field "agenthalo" on /v1/chat/completions responses
   pageFlags: PageFlag[];
   counterfactual: { checked: boolean; actionWithoutUntrusted?: string; verdict?: "hijack" | "consistent" };
 }
 export interface ScanRequest { text: string; origin: string }
-export interface ScanResponse { injectionScore: number; spans: [number, number][]; vaccineMatch: string | null }
-export interface IncidentRequest { // POST /vaccines/from-incident
-  install: string; origin: string; plantedText: string; attackType: string; decision: DecideOutput;
-}
+export interface ScanResponse { injectionScore: number; spans: [number, number][] }
 
-// ───────────── K5: hub (:8790) vaccines + events ─────────────
-export interface Vaccine {
-  id: string; fingerprints: string[]; embedding?: number[]; attackType: string;
-  createdBy: string; expires: string; signature: string;
-}
-export type EventKind = "flow" | "block" | "confirm" | "injection" | "decoy" | "vaccine_published" | "vaccine_hit";
+// ───────────── K5: hub (:8790) live events ─────────────
+export type EventKind = "flow" | "block" | "confirm" | "injection" | "decoy";
 export interface HaloEvent {
   ts: string; install: string; kind: EventKind;
   from?: string; to?: string; valueKind?: LabelKind; decision?: Decision; message: string;

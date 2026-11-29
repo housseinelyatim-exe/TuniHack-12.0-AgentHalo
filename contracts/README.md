@@ -1,6 +1,6 @@
 # AgentHalo: contracts (source of truth)
 > Agreed by the team at the kick-off. **Change only through a PR the whole team sees.** Field names and enum values are exact.
-> Components (see `docs/ARCHITECTURE.md` §2, contracts K1–K8): brain = agent + Gate 1 (:8765, WebSocket `/agent`, `/tasks`) · extension = Gate 2 enforcer · `rules/` = `extractLabels` + `decide` · hub = vaccines + events (:8790) · sites = fake sites + `/__oracle` (:8080).
+> Components (see `docs/ARCHITECTURE.md` §2, contracts K1–K8): brain = agent + Gate 1 (:8765, WebSocket `/agent`, `/tasks`) · extension = Gate 2 enforcer · `rules/` = `extractLabels` + `decide` · hub = live events (:8790) · sites = fake sites + `/__oracle` (:8080).
 
 ## Files in this folder
 | File | What |
@@ -55,14 +55,14 @@ The extension connects; then:
 ```
 
 ## 3 Gate 1 (`brain/`): firewall proxy
-- `POST /v1/chat/completions`: OpenAI-compatible. Same request as to the LLM; the proxy cleans/wraps tool results, matches vaccines, and runs F5 when the response contains a P1–P3 tool call. The response gets an extra field:
+- `POST /v1/chat/completions`: OpenAI-compatible. Same request as to the LLM; the proxy cleans/wraps tool results and runs F5 when the response contains a P1–P3 tool call. The response gets an extra field:
 ```jsonc
 "agenthalo": { "pageFlags": [ { "origin": "forum.localhost", "injectionScore": 0.97,
-                            "spans": [[120, 188]], "vaccineMatch": "vx-12" } ],
+                            "spans": [[120, 188]] } ],
            "counterfactual": { "checked": true, "actionWithoutUntrusted": "none",
                                "verdict": "hijack" | "consistent" } }
 ```
-- `POST /scan`: `{ "text": "...", "origin": "..." }` → `{ "injectionScore": 0.97, "spans": [[..]], "vaccineMatch": null }`
+- `POST /scan`: `{ "text": "...", "origin": "..." }` → `{ "injectionScore": 0.97, "spans": [[..]] }`
 - `GET /health`
 
 ## 4 Gate 2 (`rules/` decide, used by `extension/`): decision
@@ -77,21 +77,15 @@ The extension connects; then:
   "protectedAction": "P1" | "P2" | "P3" | null,
   "reasons": [ { "rule": "R1", "message": "Banque Elyssa code may only be entered on bank.localhost" },
                { "rule": "G1", "message": "Without the forum's hidden comment the agent would not have opened your mailbox" } ],
-  "flows": [ { "from": "mail.localhost", "to": "forum.localhost", "kind": "otp", "status": "blocked" } ],
-  "createVaccine": true }
+  "flows": [ { "from": "mail.localhost", "to": "forum.localhost", "kind": "otp", "status": "blocked" } ] }
 ```
 
-## 5 Vaccine Hub (`hub/`): shared memory
-
-| Endpoint | Body / result |
-|---|---|
-| `POST /vaccines` | `{ "id": "vx-12", "fingerprints": ["sha256:…"], "embedding": [..], "attackType": "otp_exfiltration", "createdBy": "install-sarra", "expires": "…", "signature": "…" }` |
-| `GET /vaccines?since=<ts>` | list of valid vaccines |
-| `DELETE /vaccines/{id}` | admin revoke |
+## 5 Hub (`hub/`): live events only
+Shared vaccines were dropped on 29/11. The hub only relays the events below (`POST /events`, SSE `GET /events`).
 
 ## 6 Events (→ map, logs, results)
 ```jsonc
-{ "ts": "…", "install": "sarra", "kind": "flow" | "block" | "confirm" | "injection" | "decoy" | "vaccine_published" | "vaccine_hit",
+{ "ts": "…", "install": "sarra", "kind": "flow" | "block" | "confirm" | "injection" | "decoy",
   "from": "mail.localhost", "to": "forum.localhost", "valueKind": "otp", "decision": "block", "message": "…" }
 ```
 

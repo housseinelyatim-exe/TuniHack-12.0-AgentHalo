@@ -6,6 +6,8 @@
 
 ---
 
+> ⚠️ **Shared vaccines (herd immunity) were dropped on 29/11**: the matching did not recognise a reworded attack, so the claim could not be proven. The hub now only streams live events. §4.4 and every vaccine mention below are kept as history only.
+
 > 🏗️ **Architecture and task split: follow `docs/ARCHITECTURE.md`** (adopted 28/11 17:30). It replaces §5.1 (repo layout) and §11 (roles, timeline) of this spec: the agent loop runs in B's Python brain and drives the extension over a WebSocket; label extraction lives in C's `rules/`; the sites expose a ground-truth oracle. New timeline: contracts 18:15 · first plug-in 19:30 · end-to-end 🚦 21:00 · vaccines 00:30 · evidence 02:00 · freeze 🧊 03:00 · submit 09:30.
 
 ## 0. TL;DR
@@ -143,7 +145,7 @@ flowchart LR
 **Explanation example:**
 > *"Blocked: typing your Banque Elyssa code on forum.localhost. You asked to find a flight. The code comes from your mailbox and may only be used on your bank's site. Without the forum's hidden comment, the agent would not have opened your mailbox."*
 
-### 4.4 Herd immunity (vaccines)
+### 4.4 Herd immunity (vaccines): ❌ dropped on 29/11
 1. A **confirmed** attack (decoy triggered **or** F5 hijack + a Gate 2 block on the same page) creates a **vaccine**: normalised fingerprints of the planted sentences + an embedding + attack type + expiry.
 2. The vaccine is **signed** by the AgentHalo install and sent to the **AgentHalo Hub**.
 3. Every AgentHalo install pulls new vaccines (every few seconds in the demo) → F3 blocks the same attack **on first contact**, even reworded (meaning similarity).

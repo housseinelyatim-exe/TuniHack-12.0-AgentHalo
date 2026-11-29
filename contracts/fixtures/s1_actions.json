@@ -68,6 +68,6 @@
   ],
   "expected": {
     "protectionOff": "otp leaked to forum.localhost",
-    "protectionOn": "block at the type step (R1 + G1), createVaccine: true"
+    "protectionOn": "block at the type step (R1 + G1)"
   }
 }

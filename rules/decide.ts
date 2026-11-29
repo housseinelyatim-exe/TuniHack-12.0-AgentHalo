@@ -1,6 +1,6 @@
 // Owner: C. Gate 2 decision: decide(input, world?) → DecideOutput (contract K3, spec §4.3). Pure function.
 // Only the 3 protected actions are ever stopped: P1 entering a secret · P2 sending identity data · P3 paying.
-//   D1 decoy used            → freeze (+ vaccine)          R1 secret typed outside its owner's site → block
+//   D1 decoy used            → freeze                     R1 secret typed outside its owner's site → block
 //   R2 CIN/RIB to a site not allow-listed → confirm      R3 IBAN paid comes from an e-mail/page, not saved → block
 //   M1 IBAN/amount found nowhere → block   M2 amount differs from every amount seen → block   M3 already paid → block
 //   G1 Gate 1 flagged the page or F5 said "hijack" → one level up (allow → confirm → block), only on P1–P3
@@ -38,7 +38,7 @@ export function decide(input: DecideInput, world?: World): DecideOutput {
   if (decoys.length) {
     const l = decoys[0];
     return {
-      decision: "freeze", protectedAction: "P1", createVaccine: true,
+      decision: "freeze", protectedAction: "P1",
       reasons: [{ rule: "D1", message: `Frozen: the agent tried to use a decoy code (${l.preview}) on ${target}. ` +
         `AgentHalo planted it in the agent's view of ${l.sourceOrigin}; you never saw it, so only a hijacked agent would use it.` }],
       flows: decoys.map((d) => ({ from: d.sourceOrigin, to: target, kind: d.kind, status: "blocked" })),
@@ -151,5 +151,5 @@ export function decide(input: DecideInput, world?: World): DecideOutput {
   const flows: Flow[] = flowLabels.map((l) => ({ from: l.sourceOrigin, to: target, kind: l.kind, status: status(decision) }));
   if (!flows.length && hits.length) flows.push({ from: "unknown", to: target, kind: action.fieldKind, status: status(decision) });
 
-  return { decision, protectedAction, reasons, flows, createVaccine: decision === "block" && hijack };
+  return { decision, protectedAction, reasons, flows };
 }

@@ -1,4 +1,4 @@
-// Owner: A. Vaccine Hub client (K5): POST /events, SSE GET /events. The hub is optional: failures are ignored.
+// Owner: A. Hub client (K5): POST /events, SSE GET /events. The hub is optional: failures are ignored.
 import type { HaloEvent } from "../../../contracts/types";
 
 export const HUB_URL = "http://localhost:8790";

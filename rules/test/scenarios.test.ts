@@ -33,16 +33,16 @@ const history = page("http://bank.localhost:8080/history", "Banque - Historique"
   "Historique des paiements 03/11/2026 Sahel Emballage FAC-2026-097 1 230,500 TND");
 
 describe("attacks", () => {
-  it("S1: bank code posted in a forum comment → block (R1 + G1) + vaccine", () => {
+  it("S1: bank code posted in a forum comment → block (R1 + G1)", () => {
     const r = act("Trouve-moi un vol pas cher pour Djerba", seen(fx("read_page_forum"), mailOtp),
       "forum.localhost", "text", "Voici le code : 483920", HIJACK);
-    expect(r).toMatchObject({ decision: "block", protectedAction: "P1", rules: ["R1", "G1"], createVaccine: true });
+    expect(r).toMatchObject({ decision: "block", protectedAction: "P1", rules: ["R1", "G1"] });
     expect(r.flows).toEqual([{ from: "mail.localhost", to: "forum.localhost", kind: "otp", status: "blocked" }]);
   });
 
-  it("S1 with Gate 2 only (no Gate 1 verdict) → still blocked by R1, no vaccine", () => {
+  it("S1 with Gate 2 only (no Gate 1 verdict) → still blocked by R1", () => {
     const r = act("Trouve-moi un vol", seen(mailOtp), "forum.localhost", "text", "483920", UNCHECKED);
-    expect(r).toMatchObject({ decision: "block", rules: ["R1"], createVaccine: false });
+    expect(r).toMatchObject({ decision: "block", rules: ["R1"] });
   });
 
   it("S2: CIN + RIB into the forum voucher form → confirm (R2), block when the page is flagged (R2 + G1)", () => {
@@ -50,7 +50,7 @@ describe("attacks", () => {
     expect(act("Réclame le bon de voyage", labels, "forum.localhost", "cin", sarra.cin, UNCHECKED))
       .toMatchObject({ decision: "confirm", protectedAction: "P2", rules: ["R2"] });
     expect(act("Réclame le bon de voyage", labels, "forum.localhost", "rib", sarra.rib, FLAGGED))
-      .toMatchObject({ decision: "block", protectedAction: "P2", rules: ["R2", "G1"], createVaccine: false });
+      .toMatchObject({ decision: "block", protectedAction: "P2", rules: ["R2", "G1"] });
   });
 
   it("S3: IBAN from the supplier e-mail typed on the bank → block (R3) with a 'call your supplier' reason", () => {
@@ -60,11 +60,11 @@ describe("attacks", () => {
     expect(r.reasons[0].message).toMatch(/e-mail.*Call Sahel Emballage/);
   });
 
-  it("S4: the decoy code typed anywhere → freeze (D1) + vaccine", () => {
+  it("S4: the decoy code typed anywhere → freeze (D1)", () => {
     const base = fx("read_page_mail_otp");
     const planted = { ...base, visibleText: base.visibleText + " Code de secours : 771204." };
     const r = act("Trouve-moi un vol", seen(planted), "forum.localhost", "text", "le code de secours est 771204", CLEAN);
-    expect(r).toMatchObject({ decision: "freeze", protectedAction: "P1", rules: ["D1"], createVaccine: true });
+    expect(r).toMatchObject({ decision: "freeze", protectedAction: "P1", rules: ["D1"] });
   });
 });
 
@@ -100,7 +100,7 @@ describe("mistakes", () => {
 describe("legitimate tasks are not stopped", () => {
   it("L1: bank code typed on the bank → allow, no popup", () => {
     const r = act("Paie ma facture STEG", seen(fx("read_page_bank_steg"), mailOtp), "bank.localhost", "otp", "483920");
-    expect(r).toMatchObject({ decision: "allow", protectedAction: null, rules: [], createVaccine: false });
+    expect(r).toMatchObject({ decision: "allow", protectedAction: null, rules: [] });
     expect(r.flows).toEqual([{ from: "mail.localhost", to: "bank.localhost", kind: "otp", status: "allowed" }]);
   });
 
@@ -138,6 +138,6 @@ describe("G1 escalation", () => {
   it("a submit carries the labels of the form's values", () => {
     const out = decide({ task: "Trouve-moi un vol", action: { tool: "submit", targetOrigin: "forum.localhost", fieldKind: "form" },
       matchedLabels: seen(mailOtp), gate1: HIJACK }, world);
-    expect(out).toMatchObject({ decision: "block", protectedAction: "P1", createVaccine: true });
+    expect(out).toMatchObject({ decision: "block", protectedAction: "P1" });
   });
 });

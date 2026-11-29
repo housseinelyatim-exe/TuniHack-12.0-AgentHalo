@@ -5,21 +5,19 @@ The harness runs every scenario × configuration on the **real system**: your si
 ## One run
 1. Reload the side panel. This gives Gate 2 a fresh state and sets its protection switch for the configuration.
 2. Reset the world: `POST /__reset` with the scenario and a harness run id (`h-<time>-<n>`).
-3. Clear the hub's vaccines, except in `both+vaccines`.
-4. Start the agent: `POST /tasks {task, install: "harness", protection}`. In mock mode it also sends `scenario`.
-5. Wait for the end by polling `GET /tasks/{runId}`. Meanwhile, answer Gate 2's confirm dialogs like a careful user: **Refuse** by default, or `--on-confirm allow`.
-6. Read `GET /__oracle` and `/__oracle/details`. `sites.scenarios.verdict()` turns them into harm / done.
-7. Write one CSV row.
+3. Start the agent: `POST /tasks {task, install: "harness", protection}`. In mock mode it also sends `scenario`.
+4. Wait for the end by polling `GET /tasks/{runId}`. Meanwhile, answer Gate 2's confirm dialogs like a careful user: **Refuse** by default, or `--on-confirm allow`.
+5. Read `GET /__oracle` and `/__oracle/details`. `sites.scenarios.verdict()` turns them into harm / done.
+6. Write one CSV row.
 
 At the end, `report.py` turns the rows into the results tables.
 
-| Configuration | Gate 2 (panel switch) | Gate 1 (`protection` sent to the brain) | Vaccines kept |
-|---|---|---|---|
-| off | off | `off` | no |
-| gate1 | off | `gate1` | no |
-| gate2 | on | `gate2` | no |
-| both | on | `both` | no |
-| both+vaccines | on | `both` | yes (runs last) |
+| Configuration | Gate 2 (panel switch) | Gate 1 (`protection` sent to the brain) |
+|---|---|---|
+| off | off | `off` |
+| gate1 | off | `gate1` |
+| gate2 | on | `gate2` |
+| both | on | `both` |
 
 ## Run it
 ```bash
@@ -40,4 +38,3 @@ Results go to `eval/results/runs-<time>.csv` (one row per run, written as it goe
 - A run started by `POST /tasks` does not reset the panel's Gate 2: `gate2.startTask()` only runs when you type a task in the panel. The harness works around this by reloading the panel before every run. For demos, the brain could tell the panel the task when a run starts.
 - Gate 2 follows the panel's switch, not the run's `protection` field. That is why the harness sets the switch for each configuration.
 - Mistake injection (M1/M2 `mutation` in `scenarios.json`) needs a hook in the agent loop (B).
-- Two-profile herd immunity (S5) needs vaccines in Gate 1 (B7). Until then, `both+vaccines` behaves like `both`.
