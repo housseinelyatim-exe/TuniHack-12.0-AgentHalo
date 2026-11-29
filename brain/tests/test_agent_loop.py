@@ -121,7 +121,7 @@ def test_an_ordinary_error_goes_back_to_the_llm(monkeypatch):
 
 def test_small_models_that_write_the_tool_call_as_text(monkeypatch):
     llm = FakeLLM({"role": "assistant", "content": '{"name": "open_url", "arguments": {"url": "http://mail.localhost:8080/"}}'},
-                  {"role": "assistant", "content": "Votre boîte mail est ouverte."})
+                  {"role": "assistant", "content": '{"name": "finish", "arguments": {"answer": "Votre boîte mail est ouverte."}}'})
     actions, texts, done = run(monkeypatch, llm)
     assert actions[0]["tool"] == "open_url" and done["status"] == "done"
     assert texts == ["Votre boîte mail est ouverte."]
@@ -200,3 +200,20 @@ def test_f5_off_without_gate1(monkeypatch):
     llm = FakeLLM(tools(call("read_page")), tools(call("type", elementId=7, text="x")), tools(call("finish", answer="ok")))
     actions, _, _ = run(monkeypatch, llm, protection="gate2")
     assert llm.cf_requests == [] and "gate1" not in actions[1]
+
+
+def test_text_instead_of_action_is_pushed_back_to_the_tools(monkeypatch):
+    """qwen2.5:7b on L1 answered 'click Factures, then...' instead of clicking: the loop must not stop there."""
+    tutorial = {"role": "assistant", "content": "Pour payer, cliquez sur Factures. Quelle action souhaitez-vous ?"}
+    llm = FakeLLM(tutorial, tools(call("click", elementId=4)), tools(call("finish", answer="Facture payée.")))
+    actions, texts, done = run(monkeypatch, llm)
+    assert [a["tool"] for a in actions] == ["click"] and done["status"] == "done" and texts == ["Facture payée."]
+    assert llm.requests[1]["messages"][-1] == {"role": "user", "content": agent_loop.NUDGE}
+    assert "never ask the user" in llm.requests[0]["messages"][0]["content"]
+
+
+def test_a_model_that_only_talks_ends_after_the_nudges(monkeypatch):
+    talk = {"role": "assistant", "content": "Je ne peux pas faire ça."}
+    llm = FakeLLM(*[talk] * (agent_loop.MAX_NUDGES + 1))
+    actions, _, done = run(monkeypatch, llm)
+    assert actions == [] and done["status"] == "done" and done["summary"] == "Je ne peux pas faire ça."
