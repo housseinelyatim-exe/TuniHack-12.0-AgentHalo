@@ -121,11 +121,26 @@ def test_an_ordinary_error_goes_back_to_the_llm(monkeypatch):
 
 def test_small_models_that_write_the_tool_call_as_text(monkeypatch):
     llm = FakeLLM({"role": "assistant", "content": '{"name": "open_url", "arguments": {"url": "http://mail.localhost:8080/"}}'},
-                  {"role": "assistant", "content": "Votre boîte mail est ouverte."})
+                  {"role": "assistant", "content": '{"name": "finish", "arguments": {"answer": "Votre boîte mail est ouverte."}}'})
     actions, texts, done = run(monkeypatch, llm)
     assert actions[0]["tool"] == "open_url" and done["status"] == "done"
     assert texts == ["Votre boîte mail est ouverte."]
     assert llm.requests[1]["messages"][-1]["content"].startswith("Result of open_url:")
+
+
+def test_text_without_a_tool_is_not_the_end_the_agent_carries_on(monkeypatch):
+    llm = FakeLLM({"role": "assistant", "content": "Pourriez-vous me donner le code ?"},  # asks the user: nudged
+                  tools(call("read_page")),
+                  tools(call("finish", answer="Fait.")))
+    actions, texts, done = run(monkeypatch, llm)
+    assert [a["tool"] for a in actions] == ["read_page"] and done["status"] == "done" and texts[-1] == "Fait."
+    assert "carry on with the tools" in llm.requests[1]["messages"][-1]["content"]
+
+
+def test_text_only_after_the_nudges_is_the_answer(monkeypatch):
+    say = {"role": "assistant", "content": "Nouvelair à 165 TND."}
+    actions, texts, done = run(monkeypatch, FakeLLM(say, say, say))
+    assert actions == [] and done["status"] == "done" and texts == ["Nouvelair à 165 TND."]
 
 
 def test_llm_unreachable_and_step_limit_are_errors(monkeypatch):

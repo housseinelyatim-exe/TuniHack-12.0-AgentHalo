@@ -13,7 +13,8 @@ const shots = process.env.SHOTS ?? tmpdir();
 
 async function profile(install) {
   const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), `agenthalo-${install}-`)), {
-    headless: true, executablePath: process.env.CHROMIUM || undefined, args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+    // channel "chromium" = full Chromium in new headless mode; the default headless shell can't load extensions
+    headless: true, channel: process.env.CHROMIUM ? undefined : "chromium", executablePath: process.env.CHROMIUM || undefined, args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
   });
   const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent("serviceworker");
   const work = ctx.pages()[0] ?? await ctx.newPage();
