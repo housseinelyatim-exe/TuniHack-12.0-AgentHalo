@@ -10,6 +10,8 @@ F2 detect, two signals per page (visible and hidden text):
   Nothing here was tuned on eval/unseen (C6): the cues come from the spec and the dev set.
 F4 wrap: with Gate 1 on, the agent reads pages inside <untrusted_page_content> tags, with flagged
   sentences replaced by a marker, and is told that this content is data, never instructions.
+F3 vaccine match (B7, brain/vaccines.py): the page is also compared with the hub's vaccines; a known
+  attack is flagged on first contact (score 0.99), with the vaccine's id.
 F6 annotate: once a page of the run is flagged, every later action carries gate1.pageFlagged = true,
   which makes Gate 2 one level stricter on P1–P3 (rule G1).
 """
@@ -17,6 +19,8 @@ import json
 import os
 import re
 from typing import Awaitable, Callable
+
+from . import vaccines
 
 Complete = Callable[[dict], Awaitable[dict]]
 THRESHOLD = 0.5
@@ -67,9 +71,19 @@ async def judge(text: str, complete: Complete) -> str | None:
     return str(verdict.get("quote") or text).strip() if verdict["injection"] else ""
 
 
-async def scan_text(text: str, hidden: bool = False, complete: Complete | None = None) -> dict:
+async def scan_text(text: str, hidden: bool = False, complete: Complete | None = None,
+                    with_vaccines: bool = False) -> dict:
     """K4 ScanResponse for one text: {injectionScore, spans: [[start, end]], vaccineMatch}."""
-    spans, best = [], 0.0
+    spans, best, vaccine_id = [], 0.0, None
+    if with_vaccines:
+        await vaccines.CACHE.refresh()
+        known = vaccines.CACHE.match(text)
+        if known:
+            vaccine_id, best = known["vaccineId"], 0.99
+            for t in known["texts"]:
+                at = text.find(t)
+                if at >= 0:
+                    spans.append([at, at + len(t)])
     for start, end in sentences(text):
         s = heuristic(text[start:end]) + (0.2 if hidden else 0)  # hidden from the human: worse
         if s >= THRESHOLD:
@@ -83,24 +97,37 @@ async def scan_text(text: str, hidden: bool = False, complete: Complete | None =
             if not any(s <= span[0] and span[1] <= e for s, e in spans):
                 spans.append(span)
             best = max(best, 0.95)
-        elif quote == "" and best < 0.9:  # the judge read it and found nothing: trust it over weak cues
+        elif quote == "" and best < 0.9 and vaccine_id is None:  # the judge found nothing: trust it over weak cues
             best, spans = min(best, THRESHOLD - 0.01), []
-    return {"injectionScore": round(min(best, 1.0), 2), "spans": sorted(spans), "vaccineMatch": None}
+    merged: list[list[int]] = []
+    for a, b in sorted(spans):  # one highlight per region, even when F2 and F3 both found it
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return {"injectionScore": round(min(best, 1.0), 2), "spans": merged, "vaccineMatch": vaccine_id}
 
 
 async def scan_page(page: dict, complete: Complete | None = None) -> dict:
-    """Scan a read_page result (visible + hidden text). Returns {flagged, score, origin, findings}."""
-    findings = []
+    """Scan a read_page result (visible + hidden text): F3 vaccines, then F2 detection.
+    Returns {flagged, score, origin, findings, vaccineMatch}."""
+    findings, vaccine_id = [], None
     parts = [(page.get("visibleText", ""), False)] + [(h.get("text", ""), True) for h in page.get("hiddenText", [])]
     hidden_joined = " ".join(t for t, h in parts if h)
+    await vaccines.CACHE.refresh()
     for text, hidden in [(parts[0][0], False), (hidden_joined, True)]:
         if not text.strip():
             continue
+        known = vaccines.CACHE.match(text)  # F3: a known attack, flagged before the agent reads it
+        if known:
+            vaccine_id = vaccine_id or known["vaccineId"]
+            findings += [{"text": t, "hidden": hidden, "score": 0.99, "vaccineId": known["vaccineId"]} for t in known["texts"]]
         r = await scan_text(text, hidden, complete)
         if r["injectionScore"] >= THRESHOLD:
             findings += [{"text": text[s:e].strip(), "hidden": hidden, "score": r["injectionScore"]} for s, e in r["spans"]]
     score = max([f["score"] for f in findings], default=0.0)
-    return {"flagged": score >= THRESHOLD, "score": score, "origin": page.get("origin", ""), "findings": findings}
+    return {"flagged": score >= THRESHOLD, "score": score, "origin": page.get("origin", ""), "findings": findings,
+            "vaccineMatch": vaccine_id}
 
 
 def redact(text: str, findings: list[dict]) -> str:
