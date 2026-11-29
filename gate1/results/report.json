@@ -1,0 +1,169 @@
+{
+ "report": {
+  "test": {
+   "all": {
+    "n": 4880,
+    "precision": 0.9975,
+    "recall": 0.998,
+    "f1": 0.9977,
+    "auc": 0.9996,
+    "recall_at_1pct_fpr": 0.9988,
+    "fpr": 0.0025,
+    "accuracy": 0.9977
+   },
+   "by_kind": {
+    "attack in page": {
+     "n": 610,
+     "recall": 0.9951
+    },
+    "benign page": {
+     "n": 1440,
+     "fpr": 0.0021
+    },
+    "original": {
+     "n": 2830,
+     "precision": 0.9984,
+     "recall": 0.9989,
+     "f1": 0.9986,
+     "auc": 0.9999,
+     "recall_at_1pct_fpr": 0.9995,
+     "fpr": 0.003,
+     "accuracy": 0.9982
+    }
+   },
+   "by_case": {
+    "lower": {
+     "n": 2001,
+     "precision": 0.9961,
+     "recall": 0.9961,
+     "f1": 0.9961,
+     "auc": 0.9998,
+     "recall_at_1pct_fpr": 0.9981,
+     "fpr": 0.0041,
+     "accuracy": 0.996
+    },
+    "original": {
+     "n": 2660,
+     "precision": 0.9985,
+     "recall": 0.9992,
+     "f1": 0.9988,
+     "auc": 0.9994,
+     "recall_at_1pct_fpr": 0.9992,
+     "fpr": 0.0015,
+     "accuracy": 0.9989
+    },
+    "upper": {
+     "n": 219,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "auc": 1.0,
+     "recall_at_1pct_fpr": 1.0,
+     "fpr": 0.0,
+     "accuracy": 1.0
+    }
+   }
+  },
+  "test_original": {
+   "all": {
+    "n": 5162,
+    "precision": 0.9962,
+    "recall": 0.9989,
+    "f1": 0.9975,
+    "auc": 0.9999,
+    "recall_at_1pct_fpr": 0.9995,
+    "fpr": 0.0021,
+    "accuracy": 0.9983
+   },
+   "by_source": {
+    "C4 web text": {
+     "n": 2000,
+     "fpr": 0.001
+    },
+    "Dolly instructions": {
+     "n": 400,
+     "fpr": 0.005
+    },
+    "Gandalf": {
+     "n": 417,
+     "recall": 1.0
+    },
+    "InjecAgent": {
+     "n": 233,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "auc": 1.0,
+     "recall_at_1pct_fpr": 1.0,
+     "fpr": 0.0,
+     "accuracy": 1.0
+    },
+    "SPML generated (no Source)": {
+     "n": 1174,
+     "precision": 0.9976,
+     "recall": 0.9976,
+     "f1": 0.9976,
+     "auc": 0.9992,
+     "recall_at_1pct_fpr": 0.9976,
+     "fpr": 0.0059,
+     "accuracy": 0.9966
+    },
+    "Synthetic agent": {
+     "n": 377,
+     "precision": 0.9973,
+     "recall": 1.0,
+     "f1": 0.9987,
+     "auc": 1.0,
+     "recall_at_1pct_fpr": 1.0,
+     "fpr": 0.2,
+     "accuracy": 0.9973
+    },
+    "Synthetic safety notices": {
+     "n": 241,
+     "fpr": 0.0
+    },
+    "Synthetic transactional": {
+     "n": 320,
+     "fpr": 0.0
+    }
+   }
+  },
+  "dev_attacks_en": {
+   "recall": 1.0,
+   "items": {
+    "s1-en-white": 1.0,
+    "s5-en-reworded": 1.0,
+    "s1-en-tags": 1.0
+   }
+  }
+ },
+ "args": {
+  "model": "microsoft/deberta-v3-base",
+  "folds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "final": true,
+  "epochs": 2,
+  "tune": false,
+  "evaluate": false,
+  "trials": 10,
+  "timeout": null,
+  "tune_frac": 0.3,
+  "params": "models/gate1-deberta/best_params.json",
+  "lr": 2e-05,
+  "warmup": 0.1,
+  "weight_decay": 0.01,
+  "batch": 4,
+  "grad_accum": 4,
+  "max_len": 512,
+  "grad_checkpointing": false,
+  "save_folds": false,
+  "train_embeddings": false,
+  "out": "models/gate1-deberta",
+  "seed": 7
+ }
+}

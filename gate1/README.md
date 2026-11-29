@@ -115,6 +115,8 @@ Untouched held-out rows, by source:
 | OTP / bank / invoice e-mails | false positives **0%** (320) |
 | Safety notices about codes | false positives **0%** (241) |
 
+Raw results: gate1/results/report.json (held-out), best_params.json (Optuna).
+
 In the brain: the first call takes ~3.5 s (loading the model), then **~20 ms per page on a GPU**.
 
 **Limits**
