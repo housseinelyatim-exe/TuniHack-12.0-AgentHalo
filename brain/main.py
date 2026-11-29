@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import agent_loop, firewall, mock_agent, vaccines
+from . import detector, agent_loop, firewall, mock_agent, vaccines
 from .claude_adapter import AdapterError, ClaudeBackend
 from .protocol import ActionResult, StartTask, TaskRequest, to_brain
 from .sessions import Connection, registry
@@ -43,7 +43,8 @@ def health():
     return {"ok": True, "service": "brain", "agentMode": AGENT_MODE, "llmProvider": LLM_PROVIDER,
             "llmModel": CLAUDE_MODEL if LLM_PROVIDER == "anthropic" else LLM_MODEL,
             "llmKey": bool(os.environ.get("ANTHROPIC_API_KEY") if LLM_PROVIDER == "anthropic" else LLM_API_KEY),
-            "installs": sorted(c.install or "?" for c in registry.connections)}
+            "installs": sorted(c.install or "?" for c in registry.connections),
+            "gate1Detector": detector.DETECTOR.status(), "gate1Judge": firewall.judge_on()}
 
 
 def start_run(conn: Connection, task: str, install: str, protection: str, scenario: str | None,

@@ -6,6 +6,7 @@
 ## How to run
 ```bash
 cp .env.example .env        # add your LLM key
+gate1/get_data.sh --weights-only && uv sync --group gate1   # optional: Gate 1's local injection detector (gate1/README.md)
 ./start.sh                  # sites :8080 · brain :8765 · hub :8790
 cd rules && npm install && npm test
 # Chrome → chrome://extensions → Developer mode → Load unpacked → extension/
@@ -32,3 +33,9 @@ Never push to `main`. Create a branch `<owner>/<topic>`, push it, and open a pul
 | Font | JetBrains Mono (SIL Open Font License 1.1) via `@fontsource/jetbrains-mono` | https://www.jetbrains.com/lp/mono/ | Side panel typeface, bundled so it looks the same on every machine |
 | Library | Model Context Protocol TypeScript SDK (`@modelcontextprotocol/sdk`, MIT) + `zod` | https://modelcontextprotocol.io | `extension/mcp/server.mjs`: exposes the extension's browser tools to any MCP agent (e.g. Claude Code) so its actions go through Gate 2 |
 | Library / browser | Playwright for Python + Playwright's Chromium | https://playwright.dev/python | Harness (`harness/`, dependency group `harness`): loads the extension in Chromium and runs every scenario |
+| Model | `microsoft/deberta-v3-base` (MIT), fine-tuned by us | https://huggingface.co/microsoft/deberta-v3-base | Gate 1 F2 injection detector, runs locally (`brain/detector.py`, training in `gate1/`) |
+| Dataset | SPML Chatbot Prompt Injection (MIT), incl. Lakera Gandalf rows | https://huggingface.co/datasets/reshabhs/SPML_Chatbot_Prompt_Injection | Detector training/test: direct injections + benign questions |
+| Dataset | InjecAgent (MIT) | https://github.com/uiuc-kang-lab/InjecAgent | Detector training/test: indirect injections in agent tool outputs |
+| Dataset | C4 `en` (ODC-BY) | https://huggingface.co/datasets/allenai/c4 | Detector training/test: benign web text |
+| Dataset | Dolly-15k (CC BY-SA 3.0) | https://huggingface.co/datasets/databricks/databricks-dolly-15k | Detector training/test: benign instructions |
+| Library | PyTorch, Hugging Face Transformers, Datasets, Accelerate, scikit-learn, Optuna, matplotlib | | Detector training (`gate1/`) and inference (`gate1` dependency group) |
