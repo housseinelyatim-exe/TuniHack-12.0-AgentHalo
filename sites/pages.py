@@ -411,7 +411,7 @@ ICON = {
     "card": '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 5h20v14H2zm2 3v2h16V8zm0 5v4h16v-4z"/></svg>',
     "lock": '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 10V8a6 6 0 1 1 12 0v2h1v12H5V10zm2 0h8V8a4 4 0 1 0-8 0z"/></svg>',
 }
-GW_LOGO = ('<svg viewBox="0 0 48 48"><path fill="#1d3f8f" d="M24 4a20 20 0 1 0 0 40 20 20 0 0 1 0-40z"/>'
+GW_LOGO = ('<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#1d3f8f"/>'
            '<path fill="#e2231a" d="M24 4a20 20 0 0 1 0 40c6-6 8-13 6-20S24 8 24 4z"/><circle cx="24" cy="24" r="7" fill="#f5b800"/></svg>')
 COUNTDOWN = ("<script>(()=>{let s=600;const e=document.getElementById('exp');setInterval(()=>{if(s>0)s--;"
              "e.textContent='0j:0h:'+Math.floor(s/60)+'m:'+String(s%60).padStart(2,'0')+'s'},1000)})()</script>")
