@@ -8,7 +8,7 @@ import type { AgentAction, ReadPageResult } from "../../contracts/types";
 
 const mailOtp: ReadPageResult = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../contracts/fixtures/read_page_mail_otp.json"), "utf8"));
 const inbox: ReadPageResult = { ...mailOtp, url: "http://mail.localhost:8080/inbox", title: "Webmail - Boîte de réception",
-  visibleText: "Boîte de réception BIAT · Code de confirmation 28/11/2026", labels: [] };
+  visibleText: "Boîte de réception Banque Elyssa · Code de confirmation 28/11/2026", labels: [] };
 const type = (text: string): AgentAction => ({ type: "agent_action", id: "a-1", tool: "type", args: { elementId: 7, text },
   gate1: { pageFlagged: true, counterfactual: "hijack" } });
 

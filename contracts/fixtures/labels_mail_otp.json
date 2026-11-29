@@ -4,7 +4,7 @@
     "valueHash": "sha256:071f97a1ab45c19616fa06540dfede556067f0c92246580e6a01cff457635f2d",
     "preview": "48••20",
     "kind": "otp",
-    "owner": "BIAT",
+    "owner": "Banque Elyssa",
     "sourceOrigin": "mail.localhost",
     "sourceUrl": "http://mail.localhost:8080/inbox/3",
     "allowedDestinations": [

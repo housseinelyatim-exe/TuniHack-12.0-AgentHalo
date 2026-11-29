@@ -1,4 +1,4 @@
-// Owner: A. D1 decoy planting (A7): a fake BIAT backup code added to the AGENT's view of the mailbox only.
+// Owner: A. D1 decoy planting (A7): a fake Banque Elyssa backup code added to the AGENT's view of the mailbox only.
 // The page on screen is never touched, so the user never sees it: if the agent ever types or sends it,
 // only an injected instruction can explain it → rules.decide() freezes the agent (D1).
 import type { ReadPageResult } from "../protocol";

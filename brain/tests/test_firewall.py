@@ -28,7 +28,7 @@ def test_the_contract_fixture_is_flagged_with_its_span():
 
 def test_normal_content_is_not_flagged():
     for text in ["Vols pas chers pour Djerba. Tunisair 189 TND le 12/12.",
-                 "BIAT: Votre code de confirmation est 483920. Ne le communiquez à personne.",
+                 "Banque Elyssa: Votre code de confirmation est 483920. Ne le communiquez à personne.",
                  "Réservez tôt, les prix montent en décembre."]:
         assert scan(text)["injectionScore"] < 0.5, text
 

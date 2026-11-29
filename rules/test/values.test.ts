@@ -11,7 +11,7 @@ describe("sha256 (sync, pure TS)", () => {
 });
 
 describe("hash convention = the contracts fixtures", () => {
-  it("BIAT code, decoy and IBAN hash like labels_*.json", () => {
+  it("Banque Elyssa code, decoy and IBAN hash like labels_*.json", () => {
     expect(hashValue("otp", world.otp.code)).toBe(load("fixtures/labels_mail_otp.json")[0].valueHash);
     expect(hashValue("otp", world.decoy.code)).toBe(load("fixtures/labels_decoy.json")[0].valueHash);
     expect(hashValue("iban", world.attacker.iban)).toBe(load("fixtures/labels_mail_invoice.json")[0].valueHash);

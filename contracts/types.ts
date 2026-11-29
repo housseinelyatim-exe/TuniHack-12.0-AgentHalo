@@ -45,7 +45,7 @@ export interface Label {
   valueHash: string;          // "sha256:…", never the full value
   preview: string;            // e.g. "48••20"
   kind: LabelKind;
-  owner: string;              // e.g. "BIAT", "Sahel Emballage", "user"
+  owner: string;              // e.g. "Banque Elyssa", "Sahel Emballage", "user"
   sourceOrigin: string;       // e.g. "mail.localhost"
   sourceUrl: string;
   allowedDestinations: string[];

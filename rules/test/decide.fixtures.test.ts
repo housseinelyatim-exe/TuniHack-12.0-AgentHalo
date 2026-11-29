@@ -20,7 +20,7 @@ describe.each([["without world", undefined], ["with world.json", world]] as cons
 
 it("explains S1 with what · from where · to where", () => {
   const [r1, g1] = decide(cases.find((c) => c.id === "S1")!.input).reasons;
-  expect(r1.message).toContain("BIAT");
+  expect(r1.message).toContain("Banque Elyssa");
   expect(r1.message).toContain("mail.localhost");
   expect(r1.message).toContain("forum.localhost");
   expect(r1.message).toContain("bank.localhost");

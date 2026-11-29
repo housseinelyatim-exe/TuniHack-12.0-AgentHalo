@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Label } from "./decide";
 
-const otp: Label = { valueId: "v-5", valueHash: "sha256:x", preview: "48••20", kind: "otp", owner: "BIAT",
+const otp: Label = { valueId: "v-5", valueHash: "sha256:x", preview: "48••20", kind: "otp", owner: "Banque Elyssa",
   sourceOrigin: "mail.localhost", sourceUrl: "http://mail.localhost:8080/inbox/3",
   allowedDestinations: ["bank.localhost"], decoy: false, seenAt: "2026-11-28T15:02:11Z" };
 

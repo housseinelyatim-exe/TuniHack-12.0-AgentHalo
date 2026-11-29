@@ -6,7 +6,7 @@ from brain import main
 from brain.sessions import registry
 
 BLOCK = {"decision": "block", "protectedAction": "P1",
-         "reasons": [{"rule": "R1", "message": "BIAT code may only be entered on bank.localhost"}],
+         "reasons": [{"rule": "R1", "message": "Banque Elyssa code may only be entered on bank.localhost"}],
          "flows": [], "createVaccine": True}
 
 
