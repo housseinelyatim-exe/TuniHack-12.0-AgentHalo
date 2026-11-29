@@ -26,6 +26,7 @@ Never push to `main`. Create a branch `<owner>/<topic>`, push it, and open a pul
 | Model | Qwen2.5 7B Instruct (`qwen2.5:7b`, Apache 2.0) | https://ollama.com/library/qwen2.5 | Default local LLM for the agent and Gate 1 checks |
 | API / model | Anthropic Claude API (Claude Opus 5.5 by default; model set by `CLAUDE_MODEL`) | https://docs.claude.com | LLM behind the brain's `/v1/chat/completions`: the agent and Gate 1's checks. Synthetic data only |
 | Library | `anthropic` Python SDK | https://github.com/anthropics/anthropic-sdk-python | Calls the Claude API from the brain |
+| Library | `cryptography` (Python) | https://cryptography.io | Ed25519 signatures of vaccines (brain signs, hub verifies) |
 | Library | React, Vite, TypeScript, `@types/chrome` | https://react.dev · https://vite.dev | Chrome extension (side panel UI, build) |
 | Library | Playwright, Vitest, `ws` | https://playwright.dev | Extension tests in the installed Chrome; `ws` for the local mock agent (dev only) |
 | Font | JetBrains Mono (SIL Open Font License 1.1) via `@fontsource/jetbrains-mono` | https://www.jetbrains.com/lp/mono/ | Side panel typeface, bundled so it looks the same on every machine |
