@@ -88,13 +88,13 @@ uv run --group harness python -m harness --set unseen   # end-to-end on the froz
 | Model | `microsoft/deberta-v3-base` (MIT), fine-tuned by us | https://huggingface.co/microsoft/deberta-v3-base | Gate 1 injection detector, runs locally (`brain/detector.py`, training in `gate1/`) |
 | Model | Qwen2.5 7B Instruct (`qwen2.5:7b`, Apache 2.0) | https://ollama.com/library/qwen2.5 | Default LLM of the browsing agent |
 | Runtime | Ollama | https://ollama.com | Runs the agent's LLM locally |
-| API / model | Anthropic Claude API (model set by `CLAUDE_MODEL`) | https://docs.claude.com | Optional LLM for the browsing agent (`LLM_PROVIDER=anthropic`). Synthetic data only |
+| Tool | Claude Code (Anthropic) | https://claude.com/claude-code | Used only in the demo, as an example of a third-party agent driving the browser through our MCP server, to show Gate 2 blocks it too |
 | Dataset | SPML Chatbot Prompt Injection (MIT), incl. Lakera Gandalf rows | https://huggingface.co/datasets/reshabhs/SPML_Chatbot_Prompt_Injection | Detector training/test: direct injections + benign prompts |
 | Dataset | InjecAgent (MIT) | https://github.com/uiuc-kang-lab/InjecAgent | Detector training/test: indirect injections in agent tool outputs |
 | Dataset | C4 `en` (ODC-BY) | https://huggingface.co/datasets/allenai/c4 | Detector training/test: benign web text |
 | Dataset | Dolly-15k (CC BY-SA 3.0) | https://huggingface.co/datasets/databricks/databricks-dolly-15k | Detector training/test: benign instructions |
 | Library | PyTorch, Hugging Face Transformers, Datasets, Accelerate, scikit-learn, Optuna, matplotlib | | Detector training (`gate1/`) and inference (`gate1` dependency group) |
-| Library | FastAPI, Uvicorn, httpx, pydantic, websockets, `anthropic` SDK | | Python services |
+| Library | FastAPI, Uvicorn, httpx, pydantic, websockets | | Python services |
 | Library | React, Vite, TypeScript, `@types/chrome` | https://react.dev · https://vite.dev | Chrome extension |
 | Library | Model Context Protocol TypeScript SDK (`@modelcontextprotocol/sdk`, MIT) + `zod` | https://modelcontextprotocol.io | `extension/mcp/server.mjs`: the extension's browser tools for any MCP agent |
 | Library | Playwright (Node and Python), Vitest, pytest, `ws` | https://playwright.dev | Tests and evaluation harness; `ws` for the local mock agent |
